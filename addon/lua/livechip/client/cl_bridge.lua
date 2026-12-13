@@ -1,0 +1,92 @@
+-- The shared-folder link with the LiveChip MCP server (garrysmod/data/livechip/).
+-- inbox/<id>.json  : commands from the MCP server (one at a time)
+-- outbox/<id>.json : our answers (written as .part.txt, then renamed)
+-- heartbeat.json   : rewritten every second so the MCP server knows we're alive
+LiveChip = LiveChip or {}
+LiveChip.Bridge = LiveChip.Bridge or {}
+
+local STALE_COMMAND_S = 30
+
+local Bridge = {}
+Bridge.__index = Bridge
+
+--- dir: folder under data/. commands: name -> handler (defaults to LiveChip.Commands).
+function LiveChip.Bridge.New(dir, commands)
+	return setmetatable({ dir = dir, commands = commands, busy = false }, Bridge)
+end
+
+function Bridge:Ensure()
+	file.CreateDir(self.dir .. "/inbox")
+	file.CreateDir(self.dir .. "/outbox")
+end
+
+function Bridge:WriteResult(id, ok, payload)
+	local body = { id = id, ok = ok }
+	if ok then body.result = payload or {} else body.error = tostring(payload) end
+	local encoded, json = pcall(util.TableToJSON, body)
+	if not encoded or not json then
+		json = util.TableToJSON({ id = id, ok = false, error = "LiveChip couldn't encode the result: " .. tostring(json) })
+	end
+	local part = self.dir .. "/outbox/" .. id .. ".part.txt"
+	file.Write(part, json)
+	if not file.Rename(part, self.dir .. "/outbox/" .. id .. ".json") then
+		file.Delete(part)
+		ErrorNoHalt("[LiveChip] couldn't publish the result for " .. id .. "\n")
+	end
+end
+
+function Bridge:Dispatch(msg)
+	local id = tostring(msg.id)
+	self.busy = true
+	local done = false
+	local function reply(ok, payload)
+		if done then return end
+		done = true
+		self.busy = false
+		self:WriteResult(id, ok, payload)
+	end
+	local handlers = self.commands or LiveChip.Commands
+	local fn = handlers[msg.cmd]
+	if not fn then return reply(false, "Unknown command: " .. tostring(msg.cmd)) end
+	local ran, err = pcall(fn, istable(msg.args) and msg.args or {}, reply)
+	if not ran then reply(false, err) end
+end
+
+function Bridge:Poll()
+	if self.busy then return end
+	local files = file.Find(self.dir .. "/inbox/*.json", "DATA", "nameasc")
+	for _, name in ipairs(files) do
+		local path = self.dir .. "/inbox/" .. name
+		local age = os.time() - (file.Time(path, "DATA") or 0)
+		local raw = file.Read(path, "DATA")
+		file.Delete(path)
+		if age <= STALE_COMMAND_S then
+			local msg = raw and util.JSONToTable(raw)
+			if istable(msg) and msg.id then
+				self:Dispatch(msg)
+				return
+			end
+		end
+	end
+end
+
+function Bridge:WriteHeartbeat()
+	file.CreateDir(self.dir)
+	file.Write(self.dir .. "/heartbeat.json", util.TableToJSON(LiveChip.EnvInfo()))
+end
+
+-- The live link. Timed by SysTime so it keeps going while GMod is unfocused.
+LiveChip.Live = LiveChip.Bridge.New("livechip")
+LiveChip.Live:Ensure()
+local nextPoll, nextBeat = 0, 0
+hook.Add("Think", "LiveChip_Bridge", function()
+	local now = SysTime()
+	if now >= nextPoll then
+		nextPoll = now + 0.1
+		LiveChip.Live:Poll()
+	end
+	if now >= nextBeat and IsValid(LocalPlayer()) then
+		nextBeat = now + 1
+		LiveChip.Live:WriteHeartbeat()
+	end
+end)
