@@ -6,6 +6,31 @@ local function entry(chip, msg, source)
 end
 
 return {
+	["Starfall server notices and printHud text aren't the player's chip prints"] = function(T)
+		local own = LiveChip.SFPrintIsChipOutput
+		T.eq(own(true, { "[Starfall] CPU usage exceeded! (900us, 110%) by Bob (STEAM_0:1:2)\n" }), false, "server notice")
+		T.eq(own(false, { Color(5, 125, 222), "[SF] ", Color(255, 255, 255), "hi from a HUD" }), false, "printHud")
+		T.eq(own(false, { Color(151, 211, 255), "hello" }), true, "print")
+		T.eq(own(true, { Color(151, 211, 255), "to console" }), true, "printConsole")
+		T.eq(own(false, { "no colour first" }), true, "print starting with text")
+	end,
+
+	["entries loaded after a restart drop their old chip numbers"] = function(T)
+		local path = "livechip/selftest_log.json"
+		local a = LiveChip.LogClass.New(path)
+		a.Add(entry(5, "boom"))
+		a.Save()
+		local b = LiveChip.LogClass.New(path)
+		b.Load()
+		local got = b.Query({})
+		file.Delete(path)
+		T.eq(#got, 1)
+		T.eq(got[1].chip, nil, "chip 5 may be a different entity now")
+		T.eq(got[1].chipName, "c5", "the name is kept")
+		b.Add(entry(5, "boom"))
+		T.eq(#b.Query({}), 2, "a new error from today's chip 5 doesn't merge into the old entry")
+	end,
+
 	["300 different prints don't push an unread error out"] = function(T)
 		local log = fresh()
 		log.Add(entry(1, "the real error"))

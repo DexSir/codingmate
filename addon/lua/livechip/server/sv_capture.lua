@@ -86,17 +86,42 @@ timer.Create("LiveChip_CaptureFlush", MERGE_WINDOW, 0, function()
 end)
 
 -- Wrap ENT:Error(message, overlaytext) of the E2 chip (entities/gmod_wire_expression2/init.lua).
+-- E2 reports compile failures through the same Error, from inside ENT:CompileCode, so
+-- CompileCode is wrapped too and marks the chip while it runs.
+-- Each chip keeps its own copy of these functions from when it spawned, so chips that
+-- already exist are patched as well, not only the entity class.
+LiveChip.E2Originals = LiveChip.E2Originals or {}
+local O = LiveChip.E2Originals
+
+local function errorWrapper(self, message, ...)
+	pcall(LiveChip.Capture, self, "e2", self.LiveChipCompiling and "compile" or "runtime", message)
+	return O.Error(self, message, ...)
+end
+
+local function compileWrapper(self, ...)
+	self.LiveChipCompiling = true
+	local function done(ok, ...)
+		self.LiveChipCompiling = nil
+		if not ok then error((...), 0) end
+		return ...
+	end
+	return done(pcall(O.CompileCode, self, ...))
+end
+
 local function wrapE2Error()
 	local stored = scripted_ents.GetStored("gmod_wire_expression2")
 	local t = stored and stored.t
-	if not t or not t.Error or t.Error == LiveChip.E2ErrorWrapper then return end
-	local orig = t.Error
-	local function wrapper(self, message, ...)
-		pcall(LiveChip.Capture, self, "e2", "runtime", message)
-		return orig(self, message, ...)
+	if not t then return end
+	-- Remember Wiremod's own functions; again if Wiremod reloaded and replaced ours.
+	if t.Error and t.Error ~= LiveChip.E2ErrorWrapper then O.Error = t.Error end
+	if t.CompileCode and t.CompileCode ~= LiveChip.E2CompileWrapper then O.CompileCode = t.CompileCode end
+	if not (O.Error and O.CompileCode) then return end
+	LiveChip.E2ErrorWrapper, LiveChip.E2CompileWrapper = errorWrapper, compileWrapper
+	t.Error, t.CompileCode = errorWrapper, compileWrapper
+	for _, ent in ipairs(ents.FindByClass("gmod_wire_expression2")) do
+		if ent.Error ~= errorWrapper then ent.Error = errorWrapper end
+		if ent.CompileCode ~= compileWrapper then ent.CompileCode = compileWrapper end
 	end
-	LiveChip.E2ErrorWrapper = wrapper
-	t.Error = wrapper
 end
 
 hook.Add("InitPostEntity", "LiveChip_Capture", wrapE2Error)

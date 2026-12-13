@@ -107,6 +107,9 @@ function LogClass.New(path)
 		if istable(data) and istable(data.entries) then
 			entries = data.entries
 			nextId = tonumber(data.nextId) or (#entries + 1)
+			-- Saved entries are from an earlier game: entity numbers get reused, so the old
+			-- chip number would point at whatever has it now. The chip's name is kept.
+			for _, e in ipairs(entries) do e.chip = nil end
 		end
 	end
 
@@ -190,6 +193,16 @@ local function wrapE2Print()
 	net.Receivers["wire_expression2_print"] = wrapper
 end
 
+--- Is a starfall_print message output of a chip, rather than a Starfall server notice
+--- (for example another player's chip killed for CPU) or printHud text from a HUD chip
+--- (which may be someone else's)? Only chip output belongs in the player's log.
+function LiveChip.SFPrintIsChipOutput(console, parts)
+	local first, second = parts[1], parts[2]
+	if console and #parts == 1 and isstring(first) and string.StartWith(first, "[Starfall] ") then return false end
+	if istable(first) and first.r == 5 and first.g == 125 and first.b == 222 and second == "[SF] " then return false end
+	return true
+end
+
 local function wrapSFPrint()
 	local orig = net.Receivers["starfall_print"]
 	if not orig or orig == LiveChip.SFPrintWrapper then return end
@@ -199,7 +212,9 @@ local function wrapSFPrint()
 		local parts = {}
 		for i = 1, n do parts[i] = net.ReadType() end
 		local text = joinPrint(parts)
-		if text ~= "" then add({ kind = "starfall", source = "print", message = text }) end
+		if text ~= "" and LiveChip.SFPrintIsChipOutput(console, parts) then
+			add({ kind = "starfall", source = "print", message = text })
+		end
 		withReplay({ ReadBool = { console }, ReadUInt = { n }, ReadType = table.Copy(parts) }, function() orig(len, ply) end)
 	end
 	LiveChip.SFPrintWrapper = wrapper

@@ -82,7 +82,9 @@ One Ctrl+Z undoes a whole write or edit.
   right away), from E2 uploads with the tool, and from clicking the editor's validation bar.
 - **Runtime errors** of your own chips. E2 errors come from the server, which sends them only
   to the chip's owner. A chip erroring every tick becomes one entry with a count.
-- **Prints.** E2 `print(...)` and Starfall `print`, merged the same way.
+- **Prints.** E2 `print(...)` and Starfall `print`, merged the same way. Starfall server
+  notices and `printHud` messages (which can come from other players' chips) still show in
+  chat but aren't logged.
 
 The log keeps the last 200 entries. When it is full, prints are dropped before errors,
 so a chatty chip can't push an error out.
