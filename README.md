@@ -1,18 +1,19 @@
 # LiveChip
 
-Ask Claude for an Expression 2 or Starfall chip and watch it type the code into the
-in-game editor. Then place the chip yourself. If something breaks, tell Claude "there
-are errors": it already has the error log.
+Ask your AI app (Claude, for example) for an Expression 2 or Starfall chip and watch it type
+the code into the in-game editor. Then place the chip yourself. If something breaks, tell it
+"there are errors": it already has the error log.
 
 LiveChip has two parts:
 
 - **The GMod addon** (`addon/`). It drives the E2 and Starfall editors, catches your chips'
-  errors and prints, and shows a small "N new errors — tell Claude" note on screen.
-- **The MCP server** (`mcp/`). Claude starts it. It talks to the addon through files in
+  errors and prints, and shows a small "N new errors — tell your AI" note on screen. A small
+  robot in the editor's corner shows whether an AI app is connected.
+- **The MCP server** (`mcp/`). Your AI app starts it. It talks to the addon through files in
   `garrysmod/data/livechip/`, because GMod blocks web requests to your own PC. It needs
   no other GMod addon or MCP.
 
-## What Claude can do with it
+## What your AI can do with it
 
 | Tool | What it does |
 |---|---|
@@ -25,42 +26,29 @@ LiveChip has two parts:
 | `update_chip` | Loads a tab's code onto one of **your** chips (default: the one under your crosshair) |
 | `get_logs`, `clear_logs` | The error and print log |
 
-Claude never spawns chips. It can only touch your editors, your own chips and the log.
+The AI never spawns chips. It can only touch your editors, your own chips and the log.
 It has no "run any Lua" tool.
 
 ## Install
 
-You need Garry's Mod with Wiremod (for E2) and/or StarfallEx, Node.js 22.18+ or 23.6+,
-and Claude Code (the `claude` command, or the Claude desktop app's Code tab).
+You need Garry's Mod with Wiremod (for E2) and/or StarfallEx, plus an AI app that can run
+commands, like Claude Code (the `claude` command or the Claude desktop app's Code tab) or
+Cursor.
 
-1. **The addon.** Run this from the LiveChip folder:
+1. **Get the addon** and start a game (singleplayer, or a server that has LiveChip).
+2. **Open the E2 or Starfall editor.** A little robot peeks up from the bottom-right corner
+   of the screen. While no AI app is connected it's asleep: click it.
+3. **Press Copy and paste the prompt into your AI app.** The AI downloads LiveChip from this
+   repo, installs it and adds it to its own settings, following [SETUP.md](SETUP.md).
+   Then open a new chat in that app: apps only load new tools when a chat starts.
 
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-addon.ps1
-   ```
-
-   It finds Garry's Mod through Steam and copies `addon\` to
-   `garrysmod\addons\livechip`. You can also copy the folder by hand. **Restart GMod**
-   afterwards: GMod only loads new addon folders at startup.
-
-2. **The MCP server.** Run this from the folder where LiveChip will stay, because the
-   registration points at this folder:
-
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-mcp.ps1
-   ```
-
-   It installs the server's packages if needed, then runs
-   `claude mcp add livechip --scope user -- node "<this folder>\mcp\src\index.ts"`.
-   Open a **new** Claude session afterwards. If you move the folder, run it again.
-
-3. Start a game (singleplayer or your own server with the addon). Then, in Claude:
-   *"open e2 and write a script that …"*.
+The robot wakes up (green antenna) once an AI app is connected; hover over it to see which.
+Then ask for a chip, like *"write an E2 that …"*. To update LiveChip, paste the prompt again.
 
 ### If Garry's Mod isn't found
 
-Both scripts and the MCP server look in your Steam libraries. If GMod lives somewhere
-else, set `LIVECHIP_GMOD_DIR` to its `garrysmod` folder, for example:
+The MCP server looks in your Steam libraries (and Steam's default folder on macOS and Linux).
+If GMod lives somewhere else, set `LIVECHIP_GMOD_DIR` to its `garrysmod` folder, for example:
 
 ```powershell
 setx LIVECHIP_GMOD_DIR "D:\Games\GarrysMod\garrysmod"
@@ -70,15 +58,16 @@ setx LIVECHIP_GMOD_DIR "D:\Games\GarrysMod\garrysmod"
 
 | ConVar | Default | |
 |---|---|---|
-| `livechip_typing` | `1` | `0` puts Claude's code in at once, without the typing animation |
-| `livechip_hud` | `1` | `0` hides the "N new errors — tell Claude" note |
+| `livechip_typing` | `1` | `0` puts the AI's code in at once, without the typing animation |
+| `livechip_hud` | `1` | `0` hides the "N new errors — tell your AI" note |
+| `livechip_icon` | `1` | `0` hides the robot in the editor's corner |
 
-While Claude types, a **Skip typing ▶▶** button in the editor finishes it at once.
+While the AI types, a **Skip typing ▶▶** button in the editor finishes it at once.
 One Ctrl+Z undoes a whole write or edit.
 
 ## What gets logged
 
-- **Compile errors.** From Claude's writes (marked as already read, since Claude gets them
+- **Compile errors.** From the AI's writes (marked as already read, since the AI gets them
   right away), from E2 uploads with the tool, and from clicking the editor's validation bar.
 - **Runtime errors** of your own chips. E2 errors come from the server, which sends them only
   to the chip's owner. A chip erroring every tick becomes one entry with a count.
@@ -94,7 +83,7 @@ so a chatty chip can't push an error out.
 - **Other people's servers.** GMod only runs the Lua a server sends you, so the addon works
   in singleplayer, on your own hosted game, and on servers that install it.
 - **Starfall's "monaco" editor** (`sf_editor_tab_editor monaco`, the default for new
-  installs) is a web page that can't be typed into. Claude's code is pasted in at once
+  installs) is a web page that can't be typed into. The AI's code is pasted in at once
   there. The "wire" editor gets the typing animation.
 - **Starfall chips need one normal upload first.** `update_chip` reuses the chip's file
   name, so a brand-new Starfall chip needs one upload with the Starfall tool.
@@ -104,6 +93,17 @@ so a chatty chip can't push an error out.
   Starfall's client-side error mark. The log has the details.
 
 ## Development
+
+To install from this folder instead of the robot's prompt (Windows, Claude Code):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-addon.ps1   # copies addon\ into garrysmod\addons\livechip
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-mcp.ps1    # npm install + claude mcp add livechip (user scope)
+```
+
+Restart GMod after installing the addon, and open a new Claude session after registering.
+`node mcp\src\index.ts --check` tells you whether the server finds GMod.
+
 
 ```powershell
 npm --prefix mcp test          # unit tests
