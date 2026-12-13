@@ -31,7 +31,59 @@ export const scenarios: Record<string, Scenario> = {
   "write-e2": (b) => writeScenario(b, "e2", E2_FIXTURE),
   "edit-e2": (b) => editScenario(b, "e2", E2_EDIT_BASE),
   "compile-e2": (b) => compileScenario(b, "e2", "@name lc-test-compile\nprint(Undefined + 1)\n"),
+  "write-sf": (b) => writeScenario(b, "starfall", SF_FIXTURE),
+  "edit-sf": (b) => editScenario(b, "starfall", SF_EDIT_BASE),
+  "compile-sf": (b) => compileScenario(b, "starfall", "--@name lc-test-sf-compile\n--@client\nlocal x = (1 +\nprint(x)\n"),
+  "monaco-sf": monacoScenario,
 };
+
+export const SF_FIXTURE = [
+  "--@name lc-test-sf",
+  "--@author LiveChip",
+  "--@client",
+  "",
+  "-- LiveChip e2e fixture ✓ — é",
+  "local count = 0",
+  "local msg = \"héllo ✓\"",
+  "",
+  "hook.add(\"think\", \"lc_test\", function()",
+  "\tcount = count + 1",
+  "\tif count % 300 == 0 then",
+  "\t\tprint(msg, count)",
+  "\tend",
+  "end)",
+  "",
+  "\t-- tab-indented comment",
+  "",
+  "local function double(n)",
+  "\treturn n * 2",
+  "end",
+  "",
+  "print(double(21))",
+  "",
+  "-- more lines",
+  "-- so the fixture",
+  "-- is thirty lines",
+  "-- long and types",
+  "-- for a while",
+  "",
+  "",
+].join("\r\n");
+
+const SF_EDIT_BASE = "--@name lc-test-sf-edit\n--@client\n\nlocal Out = 1\nprint(\"one\")\n";
+
+// The dev harness sets `sf_editor_tab_editor monaco` before this and restores it after:
+// LiveChip itself has no command that changes settings.
+async function monacoScenario(b: Bridge): Promise<string> {
+  const s = await must(b, "status", {});
+  check(s.sfMode === "monaco", `set sf_editor_tab_editor to monaco first (it is ${s.sfMode})`);
+  const code = normalizeCode(SF_EDIT_BASE.replace("lc-test-sf-edit", "lc-test-sf-monaco"));
+  const w = await must(b, "write_code", { lang: "starfall", code, name: "lc-test-sf-monaco", durationMs: 1500 }, 15_000);
+  check(w.notes.some((n: string) => n.includes("pasted")), `notes lack "pasted": ${JSON.stringify(w.notes)}`);
+  const back = await must(b, "read_code", { lang: "starfall", tab: w.tab });
+  check(back.code === code, `read-back differs: ${JSON.stringify(back.code)}`);
+  return `tab ${w.tab}, notes ${JSON.stringify(w.notes)}`;
+}
 
 // 30 lines: UTF-8, tab indents, blank lines, CRLF line endings and a trailing newline.
 export const E2_FIXTURE = [
