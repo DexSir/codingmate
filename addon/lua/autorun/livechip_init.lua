@@ -15,10 +15,15 @@ local CLIENT_FILES = {
 	"livechip/client/cl_editor_sf.lua",
 	"livechip/client/cl_editor_cmds.lua",
 	"livechip/client/cl_chips.lua",
+	"livechip/client/cl_log.lua",
+	"livechip/client/cl_hud.lua",
 }
-local SERVER_FILES = {}
+local SERVER_FILES = {
+	"livechip/server/sv_capture.lua",
+}
 
 if SERVER then
+	util.AddNetworkString("livechip_log")
 	for _, f in ipairs(CLIENT_FILES) do AddCSLuaFile(f) end
 	for _, f in ipairs(file.Find("livechip/tests/*.lua", "LUA")) do AddCSLuaFile("livechip/tests/" .. f) end
 	for _, f in ipairs(SERVER_FILES) do include(f) end

@@ -41,7 +41,28 @@ export const scenarios: Record<string, Scenario> = {
   "update-refused": refusedScenario,
   "roundtrip-e2": (b) => roundtripScenario(b, "e2"),
   "roundtrip-sf": (b) => roundtripScenario(b, "starfall"),
+  logs: logsScenario,
 };
+
+// The harness first spawns erroring chips (LC_E2_CHIP, LC_SF_CHIP owned by the player,
+// LC_ORPHAN_CHIP owned by nobody) and waits 3 s.
+async function logsScenario(b: Bridge): Promise<string> {
+  const e2 = chipId("LC_E2_CHIP"), sf = chipId("LC_SF_CHIP"), orphan = chipId("LC_ORPHAN_CHIP");
+  const before = b.heartbeat();
+  check(before && before.unread > 0, `heartbeat shows no unread entries: ${JSON.stringify(before)}`);
+  const { entries } = await must(b, "get_logs", { unreadOnly: true });
+  for (const [id, label] of [[e2, "E2"], [sf, "Starfall"]] as const) {
+    const mine = entries.filter((e: any) => e.chip === id && e.source === "runtime");
+    check(mine.length === 1, `${label} chip ${id}: expected one runtime entry, got ${JSON.stringify(mine)}`);
+    check(mine[0].count >= 1 && String(mine[0].message).includes("lc boom"), `${label} entry wrong: ${JSON.stringify(mine[0])}`);
+  }
+  check(!entries.some((e: any) => e.chip === orphan), `ownerless chip ${orphan} produced an entry`);
+  check(entries.length <= 4, `too many entries (${entries.length}): ${JSON.stringify(entries)}`);
+  await new Promise((r) => setTimeout(r, 2500)); // let a fresh heartbeat land
+  const after = b.heartbeat();
+  check(after && after.unread === 0, `unread after the read is ${after?.unread}`);
+  return `${entries.length} entries: ${entries.map((e: any) => `${e.chip}:${e.source}:${e.message}×${e.count}`).join(" | ")}`;
+}
 
 // Instant writes must read back exactly, trailing newlines included.
 async function roundtripScenario(b: Bridge, lang: "e2" | "starfall"): Promise<string> {
