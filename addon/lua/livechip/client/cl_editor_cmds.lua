@@ -43,18 +43,25 @@ LiveChip.Editing.panelFor = panelFor
 -- After typing: refresh the editor, compile-check, tell the log, reply.
 -- It runs from the typer's callback, where an error would be swallowed and the command
 -- never answered, so any error becomes the reply.
-local function finishWrite(lang, ed, panel, info, reply)
+-- `expected` is the text the tab should hold now; keys pressed in the tab while typing
+-- make it differ, and the reply says so.
+local function finishWrite(lang, ed, panel, info, reply, expected)
 	local ran, err = pcall(function()
 		if ed.AfterWrite then pcall(ed.AfterWrite, panel) end
-		local compile = ed.Validate(ed.GetCode(panel))
+		local code = ed.GetCode(panel)
+		local compile = ed.Validate(code)
 		local title = ed.Title(panel)
 		hook.Run("LiveChip_Compiled", lang, title, compile)
+		local notes = info.notes or {}
+		if expected and code ~= expected then
+			notes[#notes + 1] = "The tab's text changed while typing (were keys pressed in it?), so it isn't exactly the code that was sent. read_code shows what's there now."
+		end
 		reply(true, {
 			tab = Tabs.IdFor(panel, false),
 			title = title,
 			compile = compile,
 			finishedEarly = info.finishedEarly,
-			notes = info.notes,
+			notes = notes,
 		})
 	end)
 	if not ran then reply(false, "The code is in the tab, but LiveChip hit an error after typing: " .. tostring(err)) end
@@ -81,7 +88,7 @@ LiveChip.RegisterCommand("write_code", function(args, reply)
 	Typer.Start(ed.MakeCtrl(panel), { { at = 1, del = 1, ins = lines(args.code) } }, tonumber(args.durationMs) or 0,
 		function(info, typeErr)
 			if not info then return reply(false, typeErr) end
-			finishWrite(args.lang, ed, panel, info, reply)
+			finishWrite(args.lang, ed, panel, info, reply, args.code)
 		end)
 end)
 
@@ -113,9 +120,11 @@ LiveChip.RegisterCommand("apply_edit", function(args, reply)
 	local current = ed.GetCode(panel)
 	if current ~= args.base then return reply(true, { conflict = true, code = current }) end
 	ed.Activate(panel)
-	Typer.Start(ed.MakeCtrl(panel), istable(args.ops) and args.ops or {}, tonumber(args.durationMs) or 0,
+	local ops = istable(args.ops) and args.ops or {}
+	local expected = Typer.ApplyToText(current, ops)
+	Typer.Start(ed.MakeCtrl(panel), ops, tonumber(args.durationMs) or 0,
 		function(info, typeErr)
 			if not info then return reply(false, typeErr) end
-			finishWrite(args.lang, ed, panel, info, reply)
+			finishWrite(args.lang, ed, panel, info, reply, expected)
 		end)
 end)

@@ -68,6 +68,12 @@ async function logsScenario(b: Bridge): Promise<string> {
 }
 
 // Instant writes must read back exactly, trailing newlines included.
+// Nobody touches the tab in these scenarios, so a "changed while typing" note is a false alarm.
+function noFalseChangeNote(r: any, what: string): void {
+  const notes: string[] = r?.notes ?? [];
+  check(!notes.some((n) => n.includes("changed while typing")), `${what}: false "changed while typing" note`);
+}
+
 async function roundtripScenario(b: Bridge, lang: "e2" | "starfall"): Promise<string> {
   const cases = ["a\nb\n", "a", "", "\n\nx\n\n", "x\n"];
   const tabs: string[] = [];
@@ -75,6 +81,7 @@ async function roundtripScenario(b: Bridge, lang: "e2" | "starfall"): Promise<st
     for (const durationMs of [0, 300]) {
       const w = await must(b, "write_code", { lang, code, name: `lc-test-rt-${lang}`, durationMs }, 15_000);
       tabs.push(w.tab);
+      noFalseChangeNote(w, `write ${JSON.stringify(code)}`);
       const back = await must(b, "read_code", { lang, tab: w.tab });
       check(back.code === code, `${durationMs ? "typed" : "instant"} ${JSON.stringify(code)} read back as ${JSON.stringify(back.code)}`);
     }
@@ -84,7 +91,7 @@ async function roundtripScenario(b: Bridge, lang: "e2" | "starfall"): Promise<st
     for (const durationMs of [0, 300]) {
       const w = await must(b, "write_code", { lang, code: "", name: `lc-test-rt-${lang}`, durationMs: 0 }, 15_000);
       tabs.push(w.tab);
-      await must(b, "apply_edit", { lang, tab: w.tab, base: "", ops: computeEditOps("", code), durationMs }, 15_000);
+      noFalseChangeNote(await must(b, "apply_edit", { lang, tab: w.tab, base: "", ops: computeEditOps("", code), durationMs }, 15_000), `edit to ${JSON.stringify(code)}`);
       const back = await must(b, "read_code", { lang, tab: w.tab });
       check(back.code === code, `${durationMs ? "typed" : "instant"} edit of an empty tab to ${JSON.stringify(code)} read back as ${JSON.stringify(back.code)}`);
     }

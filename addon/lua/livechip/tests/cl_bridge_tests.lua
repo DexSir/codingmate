@@ -79,6 +79,21 @@ return {
 		T.ok(got and string.find(tostring(got.payload), "validator broke", 1, true) ~= nil, "error says what broke: " .. tostring(got and got.payload))
 	end,
 
+	["text that changed during typing gets a note; matching text doesn't"] = function(T)
+		local function run(actual, expected)
+			local got
+			local ed = {
+				GetCode = function() return actual end,
+				Title = function() return "t" end,
+				Validate = function() return { ok = true, errors = {} } end,
+			}
+			LiveChip.Editing.finishWrite("e2", ed, vgui.Create("DPanel"), { notes = {} }, function(ok, payload) got = payload end, expected)
+			return table.concat(got and got.notes or {}, " | ")
+		end
+		T.ok(string.find(run("a\nb\nX", "a\nb\n"), "changed while", 1, true) ~= nil, "a stray key press is reported")
+		T.eq(run("a\nb\n", "a\nb\n"), "", "no note when the tab holds what was sent")
+	end,
+
 	["unknown command gets a clear error"] = function(T)
 		local b = fresh({})
 		put("u1", "nope")
