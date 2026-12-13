@@ -82,6 +82,11 @@ function E2.Activate(panel)
 	if it then frame():SetActiveTab(it.Tab) end
 end
 
+--- The file the tab was opened from or saved to ("" or nil for a new tab).
+function E2.FilePath(panel)
+	return panel.chosenfile
+end
+
 function E2.Title(panel)
 	local it = itemFor(panel)
 	return it and it.Tab:GetText() or ""

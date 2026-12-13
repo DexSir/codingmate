@@ -101,14 +101,35 @@ local function resolveTab(tab, kind, id)
 	return panel, ed
 end
 
-local function upload(ent, kind, code)
+-- E2's upload records the editor's *active* tab's file on the chip. It can't be given the
+-- uploaded tab's path directly (Wiremod would then re-read the code from that file), so the
+-- editor reports that path for the length of the call.
+local function e2Upload(id, code, tabPath)
+	local f = wire_expression2_editor
+	if not (IsValid(f) and tabPath) then return WireLib.Expression2Upload(id, code) end
+	local own = rawget(f:GetTable(), "GetChosenFile")
+	f.GetChosenFile = function() return tabPath end
+	local ok, err = pcall(WireLib.Expression2Upload, id, code)
+	f.GetChosenFile = own
+	if not ok then error(err, 0) end
+end
+
+--- Loads code onto a chip. Returns true, or false and why not.
+function Chips.Upload(ent, kind, code, tabPath)
 	if kind == "e2" then
-		WireLib.Expression2Upload(ent:EntIndex(), code)
+		e2Upload(ent:EntIndex(), code, tabPath)
 		return true
 	end
 	local sfdata = ent.sfdata
 	if not (sfdata and sfdata.mainfile and sfdata.files) then
 		return false, "Chip " .. ent:EntIndex() .. " has no code on your side yet. Upload to it once with the Starfall tool, then try again."
+	end
+	-- Starfall's server silently ignores code pushed by anyone but the chip's last uploader.
+	local owner = sfdata.owner
+	if owner ~= nil and owner ~= LocalPlayer() then
+		local who = (IsValid(owner) and owner:IsPlayer()) and owner:Nick() or "someone else"
+		return false, "Chip " .. ent:EntIndex() .. "'s code was last uploaded by " .. who
+			.. ", so Starfall only takes new code from them. Upload to it once yourself with the Starfall tool, then try again."
 	end
 	local files = table.Copy(sfdata.files) -- keep the chip's included files, swap in the main one
 	files[sfdata.mainfile] = code
@@ -135,7 +156,7 @@ LiveChip.RegisterCommand("update_chip", function(args, reply)
 		return reply(false, "Tab " .. tabId .. " doesn't compile, so chip " .. id .. " wasn't updated: "
 			.. (e.line and ("line " .. e.line .. ": ") or "") .. tostring(e.message))
 	end
-	local ok, uerr = upload(ent, kind, code)
+	local ok, uerr = Chips.Upload(ent, kind, code, ed.FilePath and ed.FilePath(panel) or nil)
 	if not ok then return reply(false, uerr) end
 	reply(true, { chip = id, kind = kind, name = Chips.Name(ent), uploaded = true })
 end)

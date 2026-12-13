@@ -39,6 +39,7 @@ export const scenarios: Record<string, Scenario> = {
   "update-e2": (b) => updateScenario(b, "e2", "LC_E2_CHIP", "@name lc-test-upd-e2\n@outputs Out\nOut = 7\n"),
   "update-sf": (b) => updateScenario(b, "starfall", "LC_SF_CHIP", "--@name lc-test-upd-sf\n--@server\nprint(\"lc update ✓\")\n"),
   "update-refused": refusedScenario,
+  "update-sf-foreign": foreignScenario,
   "roundtrip-e2": (b) => roundtripScenario(b, "e2"),
   "roundtrip-sf": (b) => roundtripScenario(b, "starfall"),
   logs: logsScenario,
@@ -128,6 +129,17 @@ async function refusedScenario(b: Bridge): Promise<string> {
   const missing = await b.send("update_chip", { chip: 65000 }, 10_000);
   check(!missing.ok && missing.error === "Chip 65000 doesn't exist.", `wrong error for a missing chip: ${JSON.stringify(missing)}`);
   return r.error;
+}
+
+// LC_SF_FOREIGN_CHIP: a Starfall chip the player owns but whose code someone else uploaded.
+// Starfall's server would silently ignore a push, so LiveChip must refuse it out loud.
+async function foreignScenario(b: Bridge): Promise<string> {
+  const id = chipId("LC_SF_FOREIGN_CHIP");
+  const w = await must(b, "write_code", { lang: "starfall", code: "--@name lc-test-foreign\n--@server\n", name: "lc-test-foreign", durationMs: 0 }, 15_000);
+  const r = await b.send("update_chip", { chip: id, tab: w.tab }, 10_000);
+  check(!r.ok, "update_chip reported success for a chip Starfall would ignore");
+  check(!r.ok && r.error.includes("last uploaded by"), `wrong error: ${JSON.stringify(r)}`);
+  return r.ok ? "" : r.error;
 }
 
 export const SF_FIXTURE = [
