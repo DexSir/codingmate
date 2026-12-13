@@ -103,8 +103,8 @@ test("get_logs maps unread_only and defaults it to true", async () => {
   const t = tool(createTools(b), "get_logs");
   await t.handler({});
   await t.handler({ unread_only: false, chip: 3, since: 10 });
-  expect(b.calls[0].args).toEqual({ unreadOnly: true });
-  expect(b.calls[1].args).toEqual({ unreadOnly: false, chip: 3, since: 10 });
+  expect(b.calls[0].args).toEqual({ unreadOnly: true, errorsOnly: false, limit: 50 });
+  expect(b.calls[1].args).toEqual({ unreadOnly: false, chip: 3, since: 10, errorsOnly: false, limit: 50 });
 });
 
 // A tab that really holds text: apply_edit refuses a stale base, like GMod does.
@@ -177,4 +177,13 @@ test("edit_code: an overlapping player edit leaves the tab alone and shows their
   expect(text(r)).toContain("a\nPLAYER\nc");
   expect(b.code).toBe("a\nPLAYER\nc");
   expect(b.calls.filter((c) => c.cmd === "apply_edit")).toHaveLength(0);
+});
+
+test("get_logs asks for the newest 50 by default and passes errors_only", async () => {
+  const b = new FakeBridge(() => ok({ entries: [], more: 0 }));
+  const t = tool(createTools(b), "get_logs");
+  await t.handler({});
+  await t.handler({ errors_only: true, limit: 10 });
+  expect(b.calls[0].args).toMatchObject({ limit: 50, errorsOnly: false });
+  expect(b.calls[1].args).toMatchObject({ limit: 10, errorsOnly: true });
 });

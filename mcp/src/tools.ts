@@ -156,14 +156,21 @@ export function createTools(bridge: BridgeLike): ToolDef[] {
     {
       name: "get_logs",
       description:
-        "Read the automatic log of compile errors, runtime errors and print output from the player's own chips. Call this when the player says something is broken or that there are errors. Entries returned are marked read.",
+        "Read the automatic log of compile errors, runtime errors and print output from the player's own chips. Call this when the player says something is broken or that there are errors (errors_only skips print output). Returns the newest matching entries, oldest first; `more` says how many older matches were left out (they stay unread). Entries returned are marked read.",
       inputSchema: {
         since: z.number().int().optional().describe("Only entries with an id above this"),
         chip: z.number().int().optional().describe("Only entries from this chip id"),
         unread_only: z.boolean().optional().describe("Default true"),
+        errors_only: z.boolean().optional().describe("Only compile and runtime errors, no print output. Default false"),
+        limit: z.number().int().min(1).max(200).optional().describe("Most entries to return (the newest). Default 50"),
       },
       handler: async (a) =>
-        toResult(await call("get_logs", { since: a.since, chip: a.chip, unreadOnly: a.unread_only ?? true })),
+        toResult(
+          await call("get_logs", {
+            since: a.since, chip: a.chip, unreadOnly: a.unread_only ?? true,
+            errorsOnly: a.errors_only ?? false, limit: a.limit ?? 50,
+          }),
+        ),
     },
     {
       name: "clear_logs",

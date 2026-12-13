@@ -15,6 +15,19 @@ function LogClass.New(path)
 
 	local function isError(e) return e.source ~= "print" end
 
+	-- When the log is full, drop the least useful entry first: read prints, unread prints,
+	-- read errors, and an unread error only when nothing else is left (oldest of that kind).
+	local function rank(e) return (isError(e) and 2 or 0) + (e.read and 0 or 1) end
+	local function evictOne()
+		local best, bestRank = 1, math.huge
+		for i, e in ipairs(entries) do
+			local r = rank(e)
+			if r < bestRank then best, bestRank = i, r end
+			if r == 0 then break end
+		end
+		table.remove(entries, best)
+	end
+
 	function self.Add(e)
 		local message = string.sub(tostring(e.message or ""), 1, MAX_MESSAGE)
 		local n = tonumber(e.count) or 1
@@ -34,23 +47,33 @@ function LogClass.New(path)
 		}
 		nextId = nextId + 1
 		entries[#entries + 1] = entry
-		while #entries > MAX_ENTRIES do table.remove(entries, 1) end
+		while #entries > MAX_ENTRIES do evictOne() end
 		dirty = true
 		return entry
 	end
 
 	--- Matching entries (copies, as they were), oldest first; marks them read.
+	--- With `limit`, only the newest `limit` matches are returned (and marked read); the
+	--- second result says how many older matches were left out.
 	function self.Query(q)
 		q = q or {}
-		local since, chip = tonumber(q.since), tonumber(q.chip)
-		local out = {}
+		local since, chip, limit = tonumber(q.since), tonumber(q.chip), tonumber(q.limit)
+		local matches = {}
 		for _, e in ipairs(entries) do
-			if (not since or e.id > since) and (not chip or e.chip == chip) and (not q.unreadOnly or not e.read) then
-				out[#out + 1] = table.Copy(e)
-				if not e.read then e.read = true dirty = true end
+			if (not since or e.id > since) and (not chip or e.chip == chip) and (not q.unreadOnly or not e.read)
+				and (not q.errorsOnly or isError(e)) then
+				matches[#matches + 1] = e
 			end
 		end
-		return out
+		local first = 1
+		if limit and limit >= 0 and #matches > limit then first = #matches - limit + 1 end
+		local out = {}
+		for i = first, #matches do
+			local e = matches[i]
+			out[#out + 1] = table.Copy(e)
+			if not e.read then e.read = true dirty = true end
+		end
+		return out, first - 1
 	end
 
 	function self.Clear()
@@ -255,7 +278,11 @@ LiveChip.InstallCapture()
 -- Commands -------------------------------------------------------------------
 
 LiveChip.RegisterCommand("get_logs", function(args, reply)
-	reply(true, { entries = LiveChip.Log.Query({ since = args.since, chip = args.chip, unreadOnly = args.unreadOnly == true }) })
+	local entries, more = LiveChip.Log.Query({
+		since = args.since, chip = args.chip, unreadOnly = args.unreadOnly == true,
+		errorsOnly = args.errorsOnly == true, limit = tonumber(args.limit) or 50,
+	})
+	reply(true, { entries = entries, more = more })
 end)
 
 LiveChip.RegisterCommand("clear_logs", function(args, reply)

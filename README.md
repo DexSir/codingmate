@@ -84,6 +84,9 @@ One Ctrl+Z undoes a whole write or edit.
   to the chip's owner. A chip erroring every tick becomes one entry with a count.
 - **Prints.** E2 `print(...)` and Starfall `print`, merged the same way.
 
+The log keeps the last 200 entries. When it is full, prints are dropped before errors,
+so a chatty chip can't push an error out.
+
 ## Limits
 
 - **Other people's servers.** GMod only runs the Lua a server sends you, so the addon works

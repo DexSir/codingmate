@@ -6,6 +6,49 @@ local function entry(chip, msg, source)
 end
 
 return {
+	["300 different prints don't push an unread error out"] = function(T)
+		local log = fresh()
+		log.Add(entry(1, "the real error"))
+		for i = 1, 300 do log.Add(entry(2, "value " .. i, "print")) end
+		T.eq(log.UnreadErrors(), 1, "still counted as a new error")
+		local errors = 0
+		for _, e in ipairs(log.Query({})) do if e.source ~= "print" then errors = errors + 1 end end
+		T.eq(errors, 1, "the error is still there")
+	end,
+
+	["a full log drops read prints before unread ones"] = function(T)
+		local log = fresh()
+		log.Add(entry(2, "oldest, unread", "print"))
+		local read = log.Add(entry(2, "newer, read", "print"))
+		log.Query({ since = read.id - 1 }) -- marks only the newer one read
+		for i = 1, 199 do log.Add(entry(2, "unread " .. i, "print")) end
+		local all = log.Query({})
+		T.eq(#all, 200)
+		T.eq(all[1].message, "oldest, unread", "the oldest unread print is kept")
+		T.eq(all[2].message, "unread 1", "the read print was dropped")
+	end,
+
+	["limit returns the newest entries and leaves the rest unread"] = function(T)
+		local log = fresh()
+		for i = 1, 5 do log.Add(entry(1, "e" .. i)) end
+		local got, more = log.Query({ unreadOnly = true, limit = 2 })
+		T.eq(#got, 2)
+		T.eq(got[1].message, "e4")
+		T.eq(got[2].message, "e5")
+		T.eq(more, 3)
+		T.eq(log.UnreadCount(), 3)
+	end,
+
+	["errorsOnly skips prints and leaves them unread"] = function(T)
+		local log = fresh()
+		log.Add(entry(1, "boom"))
+		log.Add(entry(1, "hello", "print"))
+		local got = log.Query({ unreadOnly = true, errorsOnly = true })
+		T.eq(#got, 1)
+		T.eq(got[1].message, "boom")
+		T.eq(log.UnreadCount(), 1)
+	end,
+
 	["identical adds merge into one entry with a count"] = function(T)
 		local log = fresh()
 		log.Add(entry(1, "boom"))
