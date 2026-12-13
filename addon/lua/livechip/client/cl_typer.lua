@@ -45,7 +45,7 @@ function Job:beginOp(op)
 	local ctrl = self.ctrl
 	local text = ctrl:GetText()
 	local lines = string.Explode("\n", text)
-	local n = (text == "") and 0 or #lines
+	local n = #lines -- "" is one empty line, as the diff and ApplyToText count it
 	local s = op.at + self.offset
 	local d = op.del or 0
 	local ins = op.ins or {}
@@ -60,7 +60,7 @@ function Job:beginOp(op)
 			ctrl:RemoveRange(s - 1, #lines[s - 1] + 1, n, #lines[n] + 1)
 			n = s - 1
 		else
-			ctrl:RemoveRange(1, 1, n, #lines[n] + 1)
+			if not (n == 1 and lines[1] == "") then ctrl:RemoveRange(1, 1, n, #lines[n] + 1) end
 			n = 0
 		end
 	end

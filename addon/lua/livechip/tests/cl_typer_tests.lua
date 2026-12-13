@@ -75,6 +75,25 @@ return {
 		T.eq(c.text, "", "delete everything")
 	end,
 
+	["an empty tab is one empty line, as the diff counts it"] = function(T)
+		-- edit_code on an empty tab: "" -> "A\n" and "" -> "\nA" keep their blank line.
+		for _, case in ipairs({
+			{ ops = { { at = 1, del = 0, ins = { "A" } } }, want = "A\n" },
+			{ ops = { { at = 2, del = 0, ins = { "A" } } }, want = "\nA" },
+			{ ops = { { at = 1, del = 1, ins = {} } }, want = "" },
+		}) do
+			T.eq(Typer.ApplyToText("", case.ops), case.want, "reference")
+			local c = fakeCtrl("")
+			Typer.ApplyInstant(c, case.ops)
+			T.eq(c.text, case.want, "instant")
+			useFakeClock(100)
+			c = fakeCtrl("")
+			typeAll(c, case.ops, 300)
+			restoreClock()
+			T.eq(c.text, case.want, "typed")
+		end
+	end,
+
 	["instant: three ops track the line offset"] = function(T)
 		local c = fakeCtrl("a\nb\nc\nd\ne")
 		Typer.ApplyInstant(c, {

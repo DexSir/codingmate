@@ -76,7 +76,17 @@ async function roundtripScenario(b: Bridge, lang: "e2" | "starfall"): Promise<st
       check(back.code === code, `${durationMs ? "typed" : "instant"} ${JSON.stringify(code)} read back as ${JSON.stringify(back.code)}`);
     }
   }
-  return `${tabs.length} writes round-tripped`;
+  // Edits starting from an empty tab keep blank lines at the edges.
+  for (const code of ["A\n", "\nA", "\n\nA\n\n"]) {
+    for (const durationMs of [0, 300]) {
+      const w = await must(b, "write_code", { lang, code: "", name: `lc-test-rt-${lang}`, durationMs: 0 }, 15_000);
+      tabs.push(w.tab);
+      await must(b, "apply_edit", { lang, tab: w.tab, base: "", ops: computeEditOps("", code), durationMs }, 15_000);
+      const back = await must(b, "read_code", { lang, tab: w.tab });
+      check(back.code === code, `${durationMs ? "typed" : "instant"} edit of an empty tab to ${JSON.stringify(code)} read back as ${JSON.stringify(back.code)}`);
+    }
+  }
+  return `${tabs.length} writes and edits round-tripped`;
 }
 
 // Chip scenarios: the dev harness spawns the test chips first and passes their ids in
