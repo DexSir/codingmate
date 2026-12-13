@@ -6,13 +6,14 @@ LiveChip = LiveChip or {}
 LiveChip.Bridge = LiveChip.Bridge or {}
 
 local STALE_COMMAND_S = 30
+local BUSY_LIMIT_S = 30 -- longer than any command takes (typing is capped at a few seconds)
 
 local Bridge = {}
 Bridge.__index = Bridge
 
 --- dir: folder under data/. commands: name -> handler (defaults to LiveChip.Commands).
 function LiveChip.Bridge.New(dir, commands)
-	return setmetatable({ dir = dir, commands = commands, busy = false }, Bridge)
+	return setmetatable({ dir = dir, commands = commands, busy = false, clock = SysTime }, Bridge)
 end
 
 function Bridge:Ensure()
@@ -38,13 +39,17 @@ end
 function Bridge:Dispatch(msg)
 	local id = tostring(msg.id)
 	self.busy = true
+	self.busySince = self.clock()
 	local done = false
 	local function reply(ok, payload)
 		if done then return end
 		done = true
 		self.busy = false
+		self.giveUp = nil
 		self:WriteResult(id, ok, payload)
 	end
+	-- If a handler never answers (a bug), don't hold every later command back forever.
+	self.giveUp = function() reply(false, "LiveChip gave up on this command: it never finished in GMod. Try again.") end
 	local handlers = self.commands or LiveChip.Commands
 	local fn = handlers[msg.cmd]
 	if not fn then return reply(false, "Unknown command: " .. tostring(msg.cmd)) end
@@ -53,7 +58,10 @@ function Bridge:Dispatch(msg)
 end
 
 function Bridge:Poll()
-	if self.busy then return end
+	if self.busy then
+		if self.giveUp and self.clock() - self.busySince > BUSY_LIMIT_S then self.giveUp() end
+		return
+	end
 	local files = file.Find(self.dir .. "/inbox/*.json", "DATA", "nameasc")
 	for _, name in ipairs(files) do
 		local path = self.dir .. "/inbox/" .. name

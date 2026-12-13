@@ -27,6 +27,42 @@ local function out(id)
 end
 
 return {
+	["a command that never answers is given up on, and the next one runs"] = function(T)
+		local now = 1000
+		local b = fresh({
+			hang = function() end, -- never replies
+			quick = function(_, reply) reply(true, { q = 1 }) end,
+		})
+		b.clock = function() return now end
+		put("h1", "hang")
+		put("q2", "quick")
+		b:Poll()
+		now = now + 10
+		b:Poll()
+		T.ok(out("h1") == nil, "still waiting after 10 s")
+		now = now + 25
+		b:Poll()
+		local h = out("h1")
+		T.eq(h and h.ok, false, "gave up on the hung command")
+		T.ok(h and string.find(tostring(h.error), "never finished", 1, true) ~= nil, "says why: " .. tostring(h and h.error))
+		b:Poll()
+		T.eq(out("q2") and out("q2").result.q, 1, "the next command ran")
+		wipe()
+	end,
+
+	["an error after typing still answers"] = function(T)
+		local got
+		local ed = {
+			GetCode = function() return "x" end,
+			Title = function() return "t" end,
+			Validate = function() error("validator broke") end,
+		}
+		local ran = pcall(LiveChip.Editing.finishWrite, "e2", ed, vgui.Create("DPanel"), {}, function(ok, payload) got = { ok = ok, payload = payload } end)
+		T.ok(ran, "finishWrite didn't throw")
+		T.eq(got and got.ok, false, "replied with an error")
+		T.ok(got and string.find(tostring(got.payload), "validator broke", 1, true) ~= nil, "error says what broke: " .. tostring(got and got.payload))
+	end,
+
 	["unknown command gets a clear error"] = function(T)
 		local b = fresh({})
 		put("u1", "nope")

@@ -41,19 +41,25 @@ LiveChip.Editing.editorFor = editorFor
 LiveChip.Editing.panelFor = panelFor
 
 -- After typing: refresh the editor, compile-check, tell the log, reply.
+-- It runs from the typer's callback, where an error would be swallowed and the command
+-- never answered, so any error becomes the reply.
 local function finishWrite(lang, ed, panel, info, reply)
-	if ed.AfterWrite then pcall(ed.AfterWrite, panel) end
-	local compile = ed.Validate(ed.GetCode(panel))
-	local title = ed.Title(panel)
-	hook.Run("LiveChip_Compiled", lang, title, compile)
-	reply(true, {
-		tab = Tabs.IdFor(panel, false),
-		title = title,
-		compile = compile,
-		finishedEarly = info.finishedEarly,
-		notes = info.notes,
-	})
+	local ran, err = pcall(function()
+		if ed.AfterWrite then pcall(ed.AfterWrite, panel) end
+		local compile = ed.Validate(ed.GetCode(panel))
+		local title = ed.Title(panel)
+		hook.Run("LiveChip_Compiled", lang, title, compile)
+		reply(true, {
+			tab = Tabs.IdFor(panel, false),
+			title = title,
+			compile = compile,
+			finishedEarly = info.finishedEarly,
+			notes = info.notes,
+		})
+	end)
+	if not ran then reply(false, "The code is in the tab, but LiveChip hit an error after typing: " .. tostring(err)) end
 end
+LiveChip.Editing.finishWrite = finishWrite
 
 local function lines(code)
 	return string.Explode("\n", code)
