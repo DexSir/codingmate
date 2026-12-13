@@ -1,4 +1,4 @@
--- On-screen note: "LiveChip: N new errors — tell Claude", bottom-right, while there are
+-- On-screen note: "LiveChip: N new errors — tell your AI", bottom-right, while there are
 -- unread errors in the log. Turn it off with livechip_hud 0.
 LiveChip = LiveChip or {}
 
@@ -16,7 +16,7 @@ local function unreadErrors()
 end
 
 function LiveChip.HudText(n)
-	return "LiveChip: " .. n .. (n == 1 and " new error" or " new errors") .. " — tell Claude"
+	return "LiveChip: " .. n .. (n == 1 and " new error" or " new errors") .. " — tell your AI"
 end
 
 LiveChip.HudStyle = { font = "DermaDefaultBold", pad = 5, bg = Color(0, 0, 0, 170), fg = Color(255, 135, 135) }

@@ -16,6 +16,19 @@ local function withDir(fn)
 	if not ok then error(err, 0) end
 end
 
+-- Pretends an editor is open for the test, then closes the card and puts things back.
+local function withShown(fn)
+	local robot = R()
+	local old = robot.ShouldShow
+	robot.ShouldShow = function() return true end
+	local ok, err = pcall(fn)
+	if robot.CloseCard then robot.CloseCard() end
+	robot.ShouldShow = old
+	local p = IsValid(robot.panel) and robot.panel
+	if p then p:SetVisible(old()) end
+	if not ok then error(err, 0) end
+end
+
 local function put(name, tbl)
 	file.Write(TEST_DIR .. "/" .. name, type(tbl) == "string" and tbl or util.TableToJSON(tbl))
 end
@@ -103,5 +116,101 @@ return {
 		T.eq({ x, y }, { 1920 - 12 - 32, 1080 - 22 })
 		x, y = R().Position(1280, 720, 8)
 		T.eq({ x, y }, { 1280 - 44, 720 - 30 })
+	end,
+
+	["the panel peeks from the corner"] = function(T)
+		withShown(function()
+			local p = R().Panel()
+			T.ok(IsValid(p), "the panel exists")
+			T.eq(p:GetWide(), 32)
+			p.IsHovered = function() return false end
+			p.lift = 0
+			p:Think()
+			p.IsHovered = nil
+			T.eq(p:GetY(), ScrH() - 22, "peeks 22 px")
+			T.eq(p:GetX(), ScrW() - 44, "12 px from the right")
+		end)
+	end,
+
+	["click opens the card with the prompt"] = function(T)
+		withDir(function()
+			withShown(function()
+				R().OpenCard()
+				local card = R().Card()
+				T.ok(IsValid(card), "the card is open")
+				if not IsValid(card) then return end
+				T.eq(card.PromptBox:GetText(), R().Prompt)
+				T.eq(card.Title:GetText(), "No AI connected")
+				T.ok(card.PromptBox:IsVisible(), "the prompt shows right away")
+				T.eq(R().Panel().tip, "", "no tooltip over the open card")
+				R().CloseCard()
+				T.eq(R().Panel().tip, "No AI connected · click to set one up", "tooltip back after closing")
+			end)
+		end)
+	end,
+
+	["Copy puts the prompt on the clipboard"] = function(T)
+		withDir(function()
+			withShown(function()
+				local real = SetClipboardText
+				local got
+				SetClipboardText = function(text) got = text end
+				local ok, err = pcall(function()
+					R().OpenCard()
+					R().CopyPrompt()
+				end)
+				SetClipboardText = real
+				if not ok then error(err, 0) end
+				T.eq(got, R().Prompt)
+				local card = R().Card()
+				T.eq(IsValid(card) and card.CopyButton:GetText(), "Copied")
+			end)
+		end)
+	end,
+
+	["the awake card names the app and hides the prompt until asked"] = function(T)
+		withDir(function()
+			withShown(function()
+				put("20.json", { v = 1, app = "Claude Code", client = "claude-code", at = R().NowMs() })
+				R().OpenCard()
+				local card = R().Card()
+				T.ok(IsValid(card), "the card is open")
+				if not IsValid(card) then return end
+				T.eq(card.Title:GetText(), "Connected · Claude Code")
+				T.eq(card.Toggle:GetText(), "Set up another AI app")
+				T.eq(card.PromptBox:IsVisible(), false, "prompt hidden at first")
+				card.Toggle:DoClick()
+				T.eq(card.PromptBox:IsVisible(), true, "prompt shown after the toggle")
+			end)
+		end)
+	end,
+
+	["the card closes with the editors"] = function(T)
+		withDir(function()
+			withShown(function()
+				R().OpenCard()
+				R().ShouldShow = function() return false end
+				R().Panel():Think()
+				local card = R().Card()
+				T.ok(not IsValid(card) or not card:IsVisible(), "card gone")
+				T.eq(R().Panel():IsVisible(), false, "robot hidden")
+			end)
+		end)
+	end,
+	["a click outside the card closes it, a click inside doesn't"] = function(T)
+		withDir(function()
+			withShown(function()
+				R().OpenCard()
+				local card = R().Card()
+				T.ok(IsValid(card), "the card is open")
+				if not IsValid(card) then return end
+				hook.Run("VGUIMousePressed", card.CopyButton, MOUSE_LEFT)
+				T.ok(R().Card() ~= nil, "still open after a click on its own button")
+				hook.Run("VGUIMousePressed", R().Panel(), MOUSE_LEFT)
+				T.ok(R().Card() ~= nil, "a click on the robot is left to the robot")
+				hook.Run("VGUIMousePressed", vgui.GetWorldPanel(), MOUSE_LEFT)
+				T.eq(R().Card(), nil, "closed by a click elsewhere")
+			end)
+		end)
 	end,
 }

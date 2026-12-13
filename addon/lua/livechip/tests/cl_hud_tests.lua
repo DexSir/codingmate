@@ -8,7 +8,7 @@ return {
 	end,
 
 	["the note text"] = function(T)
-		T.eq(LiveChip.HudText(1), "LiveChip: 1 new error — tell Claude")
-		T.eq(LiveChip.HudText(3), "LiveChip: 3 new errors — tell Claude")
+		T.eq(LiveChip.HudText(1), "LiveChip: 1 new error — tell your AI")
+		T.eq(LiveChip.HudText(3), "LiveChip: 3 new errors — tell your AI")
 	end,
 }

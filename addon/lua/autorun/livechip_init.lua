@@ -17,6 +17,7 @@ local CLIENT_FILES = {
 	"livechip/client/cl_chips.lua",
 	"livechip/client/cl_log.lua",
 	"livechip/client/cl_hud.lua",
+	"livechip/client/cl_robot.lua",
 }
 local SERVER_FILES = {
 	"livechip/server/sv_capture.lua",
