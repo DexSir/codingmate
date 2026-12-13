@@ -125,6 +125,12 @@ function E2.MakeCtrl(panel)
 	function ctrl:GetText() return logicalText(panel) end
 	function ctrl:SetText(s) panel:SetText(s) end
 	function ctrl:InsertAt(line, col, text)
+		-- An empty tab is a single row with no padding row under it. Add one first, or text
+		-- ending in "\n" pasted in at once would lose its last line break (see logicalText).
+		if #panel.Rows == 1 and panel.Rows[1] == "" then
+			panel.Rows[2] = ""
+			panel.PaintRows = {}
+		end
 		panel:SetCaret({ line, col }, false)
 		panel:SetSelection(text)
 	end

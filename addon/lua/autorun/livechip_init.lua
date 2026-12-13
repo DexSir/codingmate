@@ -14,6 +14,7 @@ local CLIENT_FILES = {
 	"livechip/client/cl_editor_e2.lua",
 	"livechip/client/cl_editor_sf.lua",
 	"livechip/client/cl_editor_cmds.lua",
+	"livechip/client/cl_chips.lua",
 }
 local SERVER_FILES = {}
 

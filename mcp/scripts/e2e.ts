@@ -35,7 +35,67 @@ export const scenarios: Record<string, Scenario> = {
   "edit-sf": (b) => editScenario(b, "starfall", SF_EDIT_BASE),
   "compile-sf": (b) => compileScenario(b, "starfall", "--@name lc-test-sf-compile\n--@client\nlocal x = (1 +\nprint(x)\n"),
   "monaco-sf": monacoScenario,
+  chips: chipsScenario,
+  "update-e2": (b) => updateScenario(b, "e2", "LC_E2_CHIP", "@name lc-test-upd-e2\n@outputs Out\nOut = 7\n"),
+  "update-sf": (b) => updateScenario(b, "starfall", "LC_SF_CHIP", "--@name lc-test-upd-sf\n--@server\nprint(\"lc update ✓\")\n"),
+  "update-refused": refusedScenario,
+  "roundtrip-e2": (b) => roundtripScenario(b, "e2"),
+  "roundtrip-sf": (b) => roundtripScenario(b, "starfall"),
 };
+
+// Instant writes must read back exactly, trailing newlines included.
+async function roundtripScenario(b: Bridge, lang: "e2" | "starfall"): Promise<string> {
+  const cases = ["a\nb\n", "a", "", "\n\nx\n\n", "x\n"];
+  const tabs: string[] = [];
+  for (const code of cases) {
+    for (const durationMs of [0, 300]) {
+      const w = await must(b, "write_code", { lang, code, name: `lc-test-rt-${lang}`, durationMs }, 15_000);
+      tabs.push(w.tab);
+      const back = await must(b, "read_code", { lang, tab: w.tab });
+      check(back.code === code, `${durationMs ? "typed" : "instant"} ${JSON.stringify(code)} read back as ${JSON.stringify(back.code)}`);
+    }
+  }
+  return `${tabs.length} writes round-tripped`;
+}
+
+// Chip scenarios: the dev harness spawns the test chips first and passes their ids in
+// LC_E2_CHIP, LC_SF_CHIP (owned by the player) and LC_ORPHAN_CHIP (owned by nobody).
+function chipId(env: string): number {
+  const id = Number(process.env[env]);
+  check(Number.isInteger(id) && id > 0, `set ${env} to the test chip's id`);
+  return id;
+}
+
+async function chipsScenario(b: Bridge): Promise<string> {
+  const e2 = chipId("LC_E2_CHIP"), sf = chipId("LC_SF_CHIP"), orphan = chipId("LC_ORPHAN_CHIP");
+  const r = await must(b, "list_chips", {});
+  const byId = new Map<number, any>(r.chips.map((c: any) => [c.id, c]));
+  check(byId.get(e2)?.kind === "e2", `E2 chip ${e2} missing or wrong kind: ${JSON.stringify(byId.get(e2))}`);
+  check(byId.get(sf)?.kind === "starfall", `Starfall chip ${sf} missing or wrong kind: ${JSON.stringify(byId.get(sf))}`);
+  check(!byId.has(orphan), `ownerless chip ${orphan} was listed`);
+  for (const c of r.chips) {
+    check(typeof c.name === "string" && typeof c.erroring === "boolean" && typeof c.aimed === "boolean", `bad chip entry ${JSON.stringify(c)}`);
+  }
+  return `${r.chips.length} chips: ${JSON.stringify(r.chips)}`;
+}
+
+async function updateScenario(b: Bridge, lang: "e2" | "starfall", env: string, code: string): Promise<string> {
+  const id = chipId(env);
+  const w = await must(b, "write_code", { lang, code, name: `lc-test-upd-${lang}`, durationMs: 0 });
+  const u = await must(b, "update_chip", { chip: id, tab: w.tab });
+  check(u.chip === id && u.kind === lang && u.uploaded === true, `unexpected result ${JSON.stringify(u)}`);
+  return `chip ${id} <- tab ${w.tab} (${u.name}); the harness checks the server-side code`;
+}
+
+async function refusedScenario(b: Bridge): Promise<string> {
+  const id = chipId("LC_ORPHAN_CHIP");
+  const r = await b.send("update_chip", { chip: id }, 10_000);
+  check(!r.ok, "update_chip on someone else's chip succeeded");
+  check(r.error === `Chip ${id} isn't yours.`, `wrong error: ${r.error}`);
+  const missing = await b.send("update_chip", { chip: 65000 }, 10_000);
+  check(!missing.ok && missing.error === "Chip 65000 doesn't exist.", `wrong error for a missing chip: ${JSON.stringify(missing)}`);
+  return r.error;
+}
 
 export const SF_FIXTURE = [
   "--@name lc-test-sf",
