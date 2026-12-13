@@ -187,3 +187,9 @@ test("get_logs asks for the newest 50 by default and passes errors_only", async 
   expect(b.calls[0].args).toMatchObject({ limit: 50, errorsOnly: false });
   expect(b.calls[1].args).toMatchObject({ limit: 10, errorsOnly: true });
 });
+
+test("status adds how fresh GMod's heartbeat is", async () => {
+  const b = new FakeBridge(() => ok({ player: "Dex", map: "gm_test" }));
+  const r = await tool(createTools(b), "status").handler({});
+  expect(JSON.parse(text(r))).toMatchObject({ player: "Dex", heartbeatAgeMs: 100 });
+});

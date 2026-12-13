@@ -88,7 +88,11 @@ export function createTools(bridge: BridgeLike): ToolDef[] {
       description:
         "Check that Garry's Mod is running with the LiveChip addon: player, map, whether Expression 2 and Starfall are installed, which editors are open, and how many unread errors are logged. Call this first if anything seems off.",
       inputSchema: {},
-      handler: async () => toResult(await call("status", {})),
+      handler: async () => {
+        const r = await call("status", {});
+        const age = bridge.heartbeat()?.ageMs;
+        return toResult(r.ok && age !== undefined ? { ok: true, result: { ...r.result, heartbeatAgeMs: Math.round(age) } } : r);
+      },
     },
     {
       name: "open_editor",

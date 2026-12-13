@@ -26,6 +26,21 @@ export const NOT_RESPONDING =
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// An answer this old has nobody waiting for it (its command timed out): delete it.
+const ORPHAN_ANSWER_MS = 60_000;
+
+function removeOrphanAnswers(outbox: string): void {
+  for (const f of fs.readdirSync(outbox)) {
+    if (!f.endsWith(".json")) continue;
+    const full = path.join(outbox, f);
+    try {
+      if (Date.now() - fs.statSync(full).mtimeMs > ORPHAN_ANSWER_MS) fs.rmSync(full, { force: true });
+    } catch {
+      // gone already
+    }
+  }
+}
+
 export class Bridge implements BridgeLike {
   private readonly dir: string;
   private readonly pollMs: number;
@@ -70,6 +85,7 @@ export class Bridge implements BridgeLike {
     const outbox = path.join(this.dir, "outbox");
     fs.mkdirSync(inbox, { recursive: true });
     fs.mkdirSync(outbox, { recursive: true });
+    removeOrphanAnswers(outbox);
 
     const id = randomUUID();
     const cmdFile = path.join(inbox, `${id}.json`);
@@ -81,9 +97,15 @@ export class Bridge implements BridgeLike {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       if (fs.existsSync(resultFile)) {
-        const body = JSON.parse(fs.readFileSync(resultFile, "utf8"));
+        let body: any;
+        try {
+          body = JSON.parse(fs.readFileSync(resultFile, "utf8"));
+        } catch (e) {
+          fs.rmSync(resultFile, { force: true });
+          return { ok: false, error: `LiveChip couldn't read GMod's answer (${(e as Error).message}). Try again.` };
+        }
         fs.rmSync(resultFile, { force: true });
-        return body.ok ? { ok: true, result: body.result } : { ok: false, error: String(body.error) };
+        return body?.ok ? { ok: true, result: body.result } : { ok: false, error: String(body?.error ?? "GMod sent an empty answer.") };
       }
       if (!this.heartbeat()) {
         fs.rmSync(cmdFile, { force: true });

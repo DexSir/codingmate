@@ -99,3 +99,41 @@ test("NOT_RESPONDING text is exact", () => {
     "GMod isn't responding (closed, loading or paused). Start GMod with the LiveChip addon installed, then try again.",
   );
 });
+
+test("an unreadable answer is a clear error, not a crash, and is removed", async () => {
+  const dir = tempDir();
+  const inbox = path.join(dir, "inbox");
+  const outbox = path.join(dir, "outbox");
+  fs.mkdirSync(inbox, { recursive: true });
+  fs.mkdirSync(outbox, { recursive: true });
+  const beat = () => fs.writeFileSync(path.join(dir, "heartbeat.json"), JSON.stringify({ v: 1, player: "T", map: "m", e2: true, starfall: true, sfMode: "wire", unread: 0 }));
+  beat();
+  const b = new Bridge(dir, { pollMs: 10 });
+  const pending = b.send("status", {}, 2000);
+  // Play a broken GMod: answer with a file that isn't JSON.
+  for (let i = 0; i < 100 && jsonFiles(inbox).length === 0; i++) await sleep(5);
+  const id = jsonFiles(inbox)[0].replace(/\.json$/, "");
+  fs.rmSync(path.join(inbox, `${id}.json`));
+  fs.writeFileSync(path.join(outbox, `${id}.json`), "{not json");
+  beat();
+  const r = await pending;
+  expect(r.ok).toBe(false);
+  expect(r.ok ? "" : r.error).toContain("couldn't read GMod's answer");
+  expect(jsonFiles(outbox)).toEqual([]);
+});
+
+test("old answers nobody is waiting for are cleaned up, fresh ones are left", async () => {
+  const dir = tempDir();
+  fake(dir, () => ({ ok: true, result: {} }));
+  const outbox = path.join(dir, "outbox");
+  const old = path.join(outbox, "late-answer.json");
+  const fresh = path.join(outbox, "other-process.json");
+  fs.writeFileSync(old, "{}");
+  fs.writeFileSync(fresh, "{}");
+  const twoMinutesAgo = new Date(Date.now() - 120_000);
+  fs.utimesSync(old, twoMinutesAgo, twoMinutesAgo);
+  const b = new Bridge(dir, { pollMs: 10 });
+  expect((await b.send("status", {}, 2000)).ok).toBe(true);
+  expect(fs.existsSync(old)).toBe(false);
+  expect(fs.existsSync(fresh)).toBe(true);
+});

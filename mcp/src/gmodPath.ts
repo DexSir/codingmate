@@ -50,9 +50,14 @@ export function findGmodDir(deps: GmodPathDeps = {}): GmodDirResult {
 
   const override = env.LIVECHIP_GMOD_DIR;
   if (override) {
-    return exists(override)
-      ? { dir: override }
-      : { error: `LIVECHIP_GMOD_DIR points to ${override}, which doesn't exist.` };
+    if (!exists(override)) return { error: `LIVECHIP_GMOD_DIR points to ${override}, which doesn't exist.` };
+    if (exists(path.join(override, "gameinfo.txt"))) return { dir: override };
+    // Pointed at the GarrysMod folder above it: use the garrysmod folder inside.
+    const inner = path.join(override, "garrysmod");
+    if (exists(path.join(inner, "gameinfo.txt"))) return { dir: inner };
+    return {
+      error: `LIVECHIP_GMOD_DIR points to ${override}, which isn't a garrysmod folder (it should hold gameinfo.txt, like …/steamapps/common/GarrysMod/garrysmod).`,
+    };
   }
 
   const roots = [steamPath(), DEFAULT_STEAM].filter((r): r is string => !!r);
