@@ -82,6 +82,14 @@ test("stop() deletes only its own file", () => {
   expect(fs.existsSync(path.join(dir, "2.json"))).toBe(true);
 });
 
+test("stop() never throws, even when the file can't be removed", () => {
+  const dir = tempDir();
+  const p = new Presence(dir, { pid: 3 });
+  // A folder where the file should be makes removing it fail, like a file GMod holds open on Windows.
+  fs.mkdirSync(path.join(dir, "3.json", "x"), { recursive: true });
+  expect(() => p.stop()).not.toThrow();
+});
+
 test("sweep removes files older than 60 s", () => {
   const dir = tempDir();
   const old = path.join(dir, "old.json");

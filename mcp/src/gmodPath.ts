@@ -20,7 +20,12 @@ const DEFAULT_STEAM = "C:/Program Files (x86)/Steam";
 function defaultSteamRoots(platform: string, home: string): string[] {
   if (platform === "win32") return [DEFAULT_STEAM];
   if (platform === "darwin") return [path.join(home, "Library", "Application Support", "Steam")];
-  return [path.join(home, ".local", "share", "Steam"), path.join(home, ".steam", "steam")];
+  return [
+    path.join(home, ".local", "share", "Steam"),
+    path.join(home, ".steam", "steam"),
+    path.join(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"), // Flatpak
+    path.join(home, "snap", "steam", "common", ".local", "share", "Steam"), // Snap
+  ];
 }
 
 const NOT_FOUND =

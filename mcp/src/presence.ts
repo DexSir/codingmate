@@ -77,8 +77,14 @@ export class Presence {
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    fs.rmSync(this.file, { force: true });
-    fs.rmSync(this.tmp, { force: true });
+    // Runs while the process exits: a file GMod is reading right now must not crash that.
+    for (const f of [this.file, this.tmp]) {
+      try {
+        fs.rmSync(f, { force: true });
+      } catch {
+        // The startup sweep removes it later.
+      }
+    }
   }
 
   private write(): void {

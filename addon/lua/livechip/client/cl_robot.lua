@@ -14,6 +14,9 @@ Robot.dir = Robot.dir or "livechip/ai"
 
 -- The server rewrites its file every 2 s; three missed writes means it's gone.
 local FRESH_MS = 6000
+-- os.time() has whole seconds, so a real file can look up to 1 s "from the future". Anything
+-- further ahead (a clock set back, or a file someone else wrote) would never go stale: ignore it.
+local AHEAD_MS = 2000
 -- Size and placement, in pixels.
 Robot.SIZE, Robot.PEEK, Robot.MARGIN = 32, 22, 12
 
@@ -28,8 +31,7 @@ function Robot.Fresh(nowMs)
 	for _, name in ipairs(file.Find(Robot.dir .. "/*.json", "DATA") or {}) do
 		local body = file.Read(Robot.dir .. "/" .. name, "DATA")
 		local t = body and util.JSONToTable(body)
-		-- os.time() has whole seconds, so a file can look up to 1 s "from the future".
-		if istable(t) and isnumber(t.at) and nowMs - t.at < FRESH_MS then
+		if istable(t) and isnumber(t.at) and nowMs - t.at < FRESH_MS and t.at - nowMs < AHEAD_MS then
 			out[#out + 1] = {
 				app = isstring(t.app) and t.app ~= "" and t.app or "an AI app",
 				client = isstring(t.client) and t.client or "",
@@ -337,18 +339,20 @@ function Robot.OpenCard()
 	return Robot.card
 end
 
-function Robot.CloseCard()
+--- Closes the card. Only a click on the robot passes giveFocusBack: a click elsewhere already
+--- put focus where the player wanted it, and editors that just closed can't take typing.
+function Robot.CloseCard(giveFocusBack)
 	if IsValid(Robot.card) then Robot.card:Remove() end
 	Robot.card = nil
 	timer.Remove("LiveChipCopied")
 	Robot.UpdateTooltip()
 	local prev = Robot.focusBefore
 	Robot.focusBefore = nil
-	if IsValid(prev) and prev:IsVisible() then prev:RequestFocus() end
+	if giveFocusBack and IsValid(prev) and prev:IsVisible() then prev:RequestFocus() end
 end
 
 function Robot.ToggleCard()
-	if Robot.Card() then Robot.CloseCard() else Robot.OpenCard() end
+	if Robot.Card() then Robot.CloseCard(true) else Robot.OpenCard() end
 end
 
 function Robot.CopyPrompt()

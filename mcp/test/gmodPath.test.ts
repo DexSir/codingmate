@@ -101,6 +101,16 @@ test("Linux ~/.steam/steam", () => {
   expect(findGmodDir({ env: {}, platform: "linux", home: "/home/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });
 });
 
+test("Linux Flatpak Steam", () => {
+  const dir = gmodUnder(path.join("/home/p", ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"));
+  expect(findGmodDir({ env: {}, platform: "linux", home: "/home/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });
+});
+
+test("Linux Snap Steam", () => {
+  const dir = gmodUnder(path.join("/home/p", "snap", "steam", "common", ".local", "share", "Steam"));
+  expect(findGmodDir({ env: {}, platform: "linux", home: "/home/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });
+});
+
 test("Windows default unchanged", () => {
   const dir = gmodUnder("C:/Program Files (x86)/Steam");
   expect(findGmodDir({ env: {}, platform: "win32", home: "C:/Users/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });

@@ -56,6 +56,17 @@ return {
 		end)
 	end,
 
+	["files dated in the future are ignored"] = function(T)
+		withDir(function()
+			local now = R().NowMs()
+			put("3.json", { v = 1, app = "Claude Code", client = "claude-code", at = now + 999 })
+			put("4.json", { v = 1, app = "Spoof", client = "spoof", at = now + 60000 })
+			local fresh = R().Fresh(now)
+			T.eq(#fresh, 1, "only the file within the clock's rounding counts")
+			T.eq(fresh[1] and fresh[1].app, "Claude Code")
+		end)
+	end,
+
 	["broken files are ignored"] = function(T)
 		withDir(function()
 			put("3.json", "not json")
@@ -210,6 +221,39 @@ return {
 				T.ok(R().Card() ~= nil, "a click on the robot is left to the robot")
 				hook.Run("VGUIMousePressed", vgui.GetWorldPanel(), MOUSE_LEFT)
 				T.eq(R().Card(), nil, "closed by a click elsewhere")
+			end)
+		end)
+	end,
+
+	-- New text fields only take focus a frame later, so a stand-in records the focus requests.
+	["only the robot's own click gives typing back to the editor"] = function(T)
+		withDir(function()
+			withShown(function()
+				local spy = vgui.Create("DPanel")
+				local asked = 0
+				spy.RequestFocus = function() asked = asked + 1 end
+				local ok, err = pcall(function()
+					R().OpenCard()
+					R().focusBefore = spy
+					R().Panel():OnMousePressed(MOUSE_LEFT)
+					T.eq(R().Card(), nil, "the robot closed its card")
+					T.eq(asked, 1, "typing goes back to the editor after the robot closes the card")
+
+					R().OpenCard()
+					R().focusBefore = spy
+					hook.Run("VGUIMousePressed", vgui.GetWorldPanel(), MOUSE_LEFT)
+					T.eq(R().Card(), nil, "closed by a click elsewhere")
+					T.eq(asked, 1, "a click elsewhere keeps the focus it gave")
+
+					R().OpenCard()
+					R().focusBefore = spy
+					R().ShouldShow = function() return false end
+					R().Panel():Think()
+					T.eq(R().Card(), nil, "closed with the editors")
+					T.eq(asked, 1, "closing with the editors doesn't reach into a hidden editor")
+				end)
+				spy:Remove()
+				if not ok then error(err, 0) end
 			end)
 		end)
 	end,
