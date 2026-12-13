@@ -25,7 +25,10 @@ local SERVER_FILES = {
 if SERVER then
 	util.AddNetworkString("livechip_log")
 	for _, f in ipairs(CLIENT_FILES) do AddCSLuaFile(f) end
-	for _, f in ipairs(file.Find("livechip/tests/*.lua", "LUA")) do AddCSLuaFile("livechip/tests/" .. f) end
+	-- Self-tests are a developer tool: only singleplayer gets them, not every client on a server.
+	if game.SinglePlayer() then
+		for _, f in ipairs(file.Find("livechip/tests/*.lua", "LUA")) do AddCSLuaFile("livechip/tests/" .. f) end
+	end
 	for _, f in ipairs(SERVER_FILES) do include(f) end
 else
 	for _, f in ipairs(CLIENT_FILES) do include(f) end

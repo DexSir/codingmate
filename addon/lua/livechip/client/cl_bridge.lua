@@ -70,7 +70,8 @@ function Bridge:Poll()
 		file.Delete(path)
 		if age <= STALE_COMMAND_S then
 			local msg = raw and util.JSONToTable(raw)
-			if istable(msg) and msg.id then
+			-- The id names the answer file, so only plain ids (the MCP server sends UUIDs) count.
+			if istable(msg) and isstring(msg.id) and string.match(msg.id, "^[%w%-]+$") then
 				self:Dispatch(msg)
 				return
 			end

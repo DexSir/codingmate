@@ -27,6 +27,22 @@ local function out(id)
 end
 
 return {
+	["a command id that isn't a plain id is dropped, never used as a file name"] = function(T)
+		local ran = 0
+		local b = fresh({ ping = function(_, reply) ran = ran + 1 reply(true, {}) end })
+		for i, bad in ipairs({ "../escape", "a b", "x/y", "" }) do
+			file.Write(DIR .. "/inbox/bad" .. i .. ".json", util.TableToJSON({ id = bad, cmd = "ping", args = {} }))
+			b:Poll()
+		end
+		T.eq(ran, 0, "no bad-id command ran")
+		T.eq(#file.Find(DIR .. "/inbox/*.json", "DATA"), 0, "bad commands were removed")
+		T.ok(not file.Exists(DIR .. "/escape.json", "DATA"), "nothing written outside outbox")
+		put("6f1c0d2e-aa11-4b7e-9f00-123456789abc", "ping")
+		b:Poll()
+		T.eq(ran, 1, "a UUID id still works")
+		wipe()
+	end,
+
 	["a command that never answers is given up on, and the next one runs"] = function(T)
 		local now = 1000
 		local b = fresh({
