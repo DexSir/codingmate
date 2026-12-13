@@ -4,6 +4,7 @@ import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { Bridge, type BridgeLike } from "./bridge.ts";
+import { runCheck } from "./check.ts";
 import { findGmodDir } from "./gmodPath.ts";
 import { Presence, sweepStalePresence } from "./presence.ts";
 import { createTools } from "./tools.ts";
@@ -13,6 +14,13 @@ function errorBridge(error: string): BridgeLike {
     send: async () => ({ ok: false, error }),
     heartbeat: () => null,
   };
+}
+
+// Setup check for AI apps installing LiveChip: print plain lines and stop, without starting the server.
+if (process.argv.includes("--check")) {
+  const { ok, lines } = runCheck();
+  for (const line of lines) console.log(line);
+  process.exit(ok ? 0 : 1);
 }
 
 const found = findGmodDir();
