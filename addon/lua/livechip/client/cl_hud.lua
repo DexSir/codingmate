@@ -19,9 +19,20 @@ function LiveChip.HudText(n)
 	return "LiveChip: " .. n .. (n == 1 and " new error" or " new errors") .. " — tell Claude"
 end
 
+LiveChip.HudStyle = { font = "DermaDefaultBold", pad = 5, bg = Color(0, 0, 0, 170), fg = Color(255, 135, 135) }
+
+--- The note's box size in pixels for n errors (what draw.WordBox draws).
+function LiveChip.HudBoxSize(n)
+	local st = LiveChip.HudStyle
+	surface.SetFont(st.font)
+	local w, h = surface.GetTextSize(LiveChip.HudText(n))
+	return w + st.pad * 2, h + st.pad * 2
+end
+
 hook.Add("HUDPaint", "LiveChip_Hud", function()
 	if not cvHud:GetBool() then return end
 	local n = unreadErrors()
 	if n <= 0 then return end
-	draw.WordBox(8, ScrW() - 24, ScrH() - 140, LiveChip.HudText(n), "DermaLarge", Color(110, 0, 20, 220), color_white, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+	local st = LiveChip.HudStyle
+	draw.WordBox(st.pad, ScrW() - 24, ScrH() - 140, LiveChip.HudText(n), st.font, st.bg, st.fg, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 end)
