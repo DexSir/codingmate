@@ -42,6 +42,8 @@ export const scenarios: Record<string, Scenario> = {
   "roundtrip-e2": (b) => roundtripScenario(b, "e2"),
   "roundtrip-sf": (b) => roundtripScenario(b, "starfall"),
   logs: logsScenario,
+  "merge-e2": (b) => mergeScenario(b, "e2", "@name lc-test-merge\nA = 1\nB = 2\n", "# player was here\n", "B = 3"),
+  "merge-sf": (b) => mergeScenario(b, "starfall", "--@name lc-test-merge\nlocal A = 1\nlocal B = 2\n", "-- player was here\n", "local B = 3"),
 };
 
 // The harness first spawns erroring chips (LC_E2_CHIP, LC_SF_CHIP owned by the player,
@@ -283,4 +285,28 @@ if (isMain) {
     }
   }
   process.exit(failed ? 1 : 0);
+}
+
+// Claude writes a tab, the player adds a line, then Claude edits another line from its
+// own (older) copy: both changes must be in the tab afterwards.
+async function mergeScenario(b: Bridge, lang: "e2" | "starfall", code: string, playerLine: string, claudeLine: string): Promise<string> {
+  const tools = createTools(b);
+  const run = async (name: string, args: object) => {
+    const r = await tools.find((t) => t.name === name)!.handler(args);
+    const text = r.content.map((c) => c.text).join("\n");
+    check(!r.isError, `${name} failed: ${text}`);
+    return text;
+  };
+  const written = JSON.parse(await run("write_code", { lang, code, name: "lc-test-merge", animate: false }));
+  const lines = code.split("\n");
+  const playerVersion = [lines[0], playerLine.replace(/\n$/, ""), ...lines.slice(1)].join("\n");
+  // The player's edit, made straight in GMod (not through the tools).
+  await must(b, "apply_edit", { lang, tab: written.tab, base: code, ops: computeEditOps(code, playerVersion), durationMs: 0 });
+  const claudeVersion = code.replace(/^.*B = 2$/m, claudeLine);
+  const result = await run("edit_code", { lang, tab: written.tab, new_code: claudeVersion });
+  check(result.includes("The player had edited this tab"), `no merge note: ${result.slice(0, 200)}`);
+  const back = await must(b, "read_code", { lang, tab: written.tab });
+  const want = playerVersion.replace(/^.*B = 2$/m, claudeLine);
+  check(back.code === want, `merged tab is ${JSON.stringify(back.code)}, wanted ${JSON.stringify(want)}`);
+  return `tab ${written.tab} kept the player's line and got Claude's change`;
 }
