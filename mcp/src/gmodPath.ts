@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -9,9 +10,18 @@ export interface GmodPathDeps {
   steamPath?: () => string | null;
   exists?: (p: string) => boolean;
   readText?: (p: string) => string;
+  platform?: string;
+  home?: string;
 }
 
 const DEFAULT_STEAM = "C:/Program Files (x86)/Steam";
+
+/** Where Steam installs itself by default on each system. */
+function defaultSteamRoots(platform: string, home: string): string[] {
+  if (platform === "win32") return [DEFAULT_STEAM];
+  if (platform === "darwin") return [path.join(home, "Library", "Application Support", "Steam")];
+  return [path.join(home, ".local", "share", "Steam"), path.join(home, ".steam", "steam")];
+}
 
 const NOT_FOUND =
   "Couldn't find Garry's Mod. Set LIVECHIP_GMOD_DIR to your garrysmod folder " +
@@ -46,7 +56,9 @@ export function findGmodDir(deps: GmodPathDeps = {}): GmodDirResult {
   const env = deps.env ?? process.env;
   const exists = deps.exists ?? ((p: string) => fs.existsSync(p));
   const readText = deps.readText ?? ((p: string) => fs.readFileSync(p, "utf8"));
-  const steamPath = deps.steamPath ?? readSteamPathFromRegistry;
+  const platform = deps.platform ?? process.platform;
+  const home = deps.home ?? os.homedir();
+  const steamPath = deps.steamPath ?? (platform === "win32" ? readSteamPathFromRegistry : () => null);
 
   const override = env.LIVECHIP_GMOD_DIR;
   if (override) {
@@ -60,7 +72,7 @@ export function findGmodDir(deps: GmodPathDeps = {}): GmodDirResult {
     };
   }
 
-  const roots = [steamPath(), DEFAULT_STEAM].filter((r): r is string => !!r);
+  const roots = [steamPath(), ...defaultSteamRoots(platform, home)].filter((r): r is string => !!r);
   const libraries: string[] = [...roots];
   for (const root of roots) {
     const vdf = path.join(root, "steamapps", "libraryfolders.vdf");

@@ -80,3 +80,28 @@ test("env override that isn't a garrysmod folder says so", () => {
   const r = findGmodDir({ env: { LIVECHIP_GMOD_DIR: "D:/stuff" }, exists: (p) => p === "D:/stuff", steamPath: () => null });
   expect(r).toEqual({ error: expect.stringContaining("isn't a garrysmod folder") });
 });
+
+const gmodUnder = (steam: string) => path.join(steam, "steamapps", "common", "GarrysMod", "garrysmod");
+function onlyExists(dir: string) {
+  return (p: string) => path.normalize(p) === path.normalize(dir);
+}
+
+test("macOS default Steam folder", () => {
+  const dir = gmodUnder(path.join("/Users/p", "Library", "Application Support", "Steam"));
+  expect(findGmodDir({ env: {}, platform: "darwin", home: "/Users/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });
+});
+
+test("Linux ~/.local/share/Steam", () => {
+  const dir = gmodUnder(path.join("/home/p", ".local", "share", "Steam"));
+  expect(findGmodDir({ env: {}, platform: "linux", home: "/home/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });
+});
+
+test("Linux ~/.steam/steam", () => {
+  const dir = gmodUnder(path.join("/home/p", ".steam", "steam"));
+  expect(findGmodDir({ env: {}, platform: "linux", home: "/home/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });
+});
+
+test("Windows default unchanged", () => {
+  const dir = gmodUnder("C:/Program Files (x86)/Steam");
+  expect(findGmodDir({ env: {}, platform: "win32", home: "C:/Users/p", steamPath: () => null, exists: onlyExists(dir) })).toEqual({ dir });
+});
