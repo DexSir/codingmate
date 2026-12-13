@@ -1,0 +1,142 @@
+// The tools Claude gets. Each one turns into one or two commands for the GMod addon.
+import { z } from "zod";
+import type { BridgeLike, CommandResult } from "./bridge.ts";
+import { computeEditOps, insertedChars, normalizeCode } from "./diff.ts";
+import { typingDurationMs } from "./pacing.ts";
+
+export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+export type ToolDef = {
+  name: string;
+  description: string;
+  inputSchema: z.ZodRawShape;
+  handler: (args: any) => Promise<ToolResult>;
+};
+
+const BASE_TIMEOUT_MS = 10_000;
+const lang = z.enum(["e2", "starfall"]).describe('"e2" for Wiremod Expression 2, "starfall" for StarfallEx');
+const tabId = z.string().describe('Tab id such as "t3", from write_code or list_tabs');
+
+const textResult = (text: string, isError = false): ToolResult =>
+  isError ? { content: [{ type: "text", text }], isError: true } : { content: [{ type: "text", text }] };
+
+function toResult(r: CommandResult, note?: string): ToolResult {
+  if (!r.ok) return textResult(r.error, true);
+  const body = JSON.stringify(r.result, null, 2);
+  return textResult(note ? `${note}\n${body}` : body);
+}
+
+export function createTools(bridge: BridgeLike): ToolDef[] {
+  const call = (cmd: string, args: object, timeoutMs = BASE_TIMEOUT_MS) => bridge.send(cmd, args, timeoutMs);
+
+  async function editCode(args: { lang: string; tab: string; new_code: string; animate?: boolean }): Promise<ToolResult> {
+    const animate = args.animate ?? true;
+    const read = await call("read_code", { lang: args.lang, tab: args.tab });
+    if (!read.ok) return toResult(read);
+
+    let base: string = read.result.code;
+    let userEdited = false;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ops = computeEditOps(base, args.new_code);
+      if (ops.length === 0) return textResult(userEdited ? "No changes: your latest version already matches." : "No changes.");
+      const durationMs = typingDurationMs(insertedChars(ops), animate);
+      const r = await call("apply_edit", { lang: args.lang, tab: args.tab, base, ops, durationMs }, durationMs + BASE_TIMEOUT_MS);
+      if (!r.ok || !r.result?.conflict) {
+        return toResult(r, userEdited ? "You had edited this tab; the edit was applied to your latest version." : undefined);
+      }
+      base = r.result.code;
+      userEdited = true;
+    }
+    return textResult("The tab kept changing while I was editing it. Read it again with read_code and retry.", true);
+  }
+
+  return [
+    {
+      name: "status",
+      description:
+        "Check that Garry's Mod is running with the LiveChip addon: player, map, whether Expression 2 and Starfall are installed, which editors are open, and how many unread errors are logged. Call this first if anything seems off.",
+      inputSchema: {},
+      handler: async () => toResult(await call("status", {})),
+    },
+    {
+      name: "open_editor",
+      description: "Open the in-game Expression 2 or Starfall editor for the player.",
+      inputSchema: { lang },
+      handler: async (a) => toResult(await call("open_editor", { lang: a.lang })),
+    },
+    {
+      name: "write_code",
+      description:
+        "Type new code into the in-game editor, in a NEW tab, with a fast visible typing animation (about 1.5–6 s). Opens the editor if needed. Returns the tab id and whether the code compiles: fix compile errors right away with edit_code. For long scripts, write a first section, then extend the same tab with edit_code so the player sees progress. Never use this to fix existing code: use edit_code.",
+      inputSchema: {
+        lang,
+        code: z.string().describe("The complete code for the new tab"),
+        name: z.string().optional().describe("Tab/script name (also use the @name / --@name directive in the code)"),
+        animate: z.boolean().optional().describe("Default true. false puts the code in instantly"),
+      },
+      handler: async (a) => {
+        const code = normalizeCode(a.code);
+        const durationMs = typingDurationMs(code.length, a.animate ?? true);
+        return toResult(await call("write_code", { lang: a.lang, code, name: a.name, durationMs }, durationMs + BASE_TIMEOUT_MS));
+      },
+    },
+    {
+      name: "edit_code",
+      description:
+        "Change the code in an existing editor tab. Give the complete new code; only the changed lines are retyped, so the player watches the fix happen in place. Use this for every fix. Returns whether the result compiles. If the player edited the tab meanwhile, the edit is applied to their latest version.",
+      inputSchema: {
+        lang,
+        tab: tabId,
+        new_code: z.string().describe("The complete new code for the tab"),
+        animate: z.boolean().optional().describe("Default true"),
+      },
+      handler: editCode,
+    },
+    {
+      name: "read_code",
+      description: "Read the code in an editor tab (default: the active tab). Use when the player says 'fix this' or before changing their own code.",
+      inputSchema: { lang, tab: tabId.optional() },
+      handler: async (a) => toResult(await call("read_code", { lang: a.lang, tab: a.tab })),
+    },
+    {
+      name: "list_tabs",
+      description: "List the open tabs of an editor with their ids and titles; 'ours' marks tabs Claude created.",
+      inputSchema: { lang },
+      handler: async (a) => toResult(await call("list_tabs", { lang: a.lang })),
+    },
+    {
+      name: "list_chips",
+      description:
+        "List the player's own placed Expression 2 and Starfall chips: id, kind, name, whether it is erroring, and which one the player is aiming at.",
+      inputSchema: {},
+      handler: async () => toResult(await call("list_chips", {})),
+    },
+    {
+      name: "update_chip",
+      description:
+        "Load the code from an editor tab onto one of the player's OWN placed chips, so it restarts with that code. Default chip: the one under the player's crosshair. Default tab: the active tab of the matching editor. Never spawns chips: placing chips is the player's job.",
+      inputSchema: {
+        chip: z.union([z.number().int(), z.literal("aim")]).optional().describe('Chip id from list_chips, or "aim" (default)'),
+        tab: tabId.optional(),
+      },
+      handler: async (a) => toResult(await call("update_chip", { chip: a.chip ?? "aim", tab: a.tab })),
+    },
+    {
+      name: "get_logs",
+      description:
+        "Read the automatic log of compile errors, runtime errors and print output from the player's own chips. Call this when the player says something is broken or that there are errors. Entries returned are marked read.",
+      inputSchema: {
+        since: z.number().int().optional().describe("Only entries with an id above this"),
+        chip: z.number().int().optional().describe("Only entries from this chip id"),
+        unread_only: z.boolean().optional().describe("Default true"),
+      },
+      handler: async (a) =>
+        toResult(await call("get_logs", { since: a.since, chip: a.chip, unreadOnly: a.unread_only ?? true })),
+    },
+    {
+      name: "clear_logs",
+      description: "Empty the error/output log.",
+      inputSchema: {},
+      handler: async () => toResult(await call("clear_logs", {})),
+    },
+  ];
+}
