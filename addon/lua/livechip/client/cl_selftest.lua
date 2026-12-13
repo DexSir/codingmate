@@ -18,7 +18,13 @@ end
 
 function LiveChip.SelfTest(filter)
 	local res = { passed = 0, failed = 0, failures = {} }
-	local files = file.Find("livechip/tests/cl_*.lua", "LUA")
+	-- "LUA" only lists files known when the map loaded; "lsv" also lists newer ones in singleplayer.
+	local seen, files = {}, {}
+	for _, where in ipairs({ "LUA", "lsv" }) do
+		for _, f in ipairs(file.Find("livechip/tests/cl_*.lua", where)) do
+			if not seen[f] then seen[f] = true files[#files + 1] = f end
+		end
+	end
 	table.sort(files)
 	for _, f in ipairs(files) do
 		if not filter or string.find(f, filter, 1, true) then
