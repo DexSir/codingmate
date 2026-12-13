@@ -1,5 +1,7 @@
 // Live end-to-end checks against the real game: node scripts/e2e.ts <scenario>
+import fs from "node:fs";
 import path from "node:path";
+import { spawn } from "node:child_process";
 import { Bridge } from "../src/bridge.ts";
 import { findGmodDir } from "../src/gmodPath.ts";
 import { computeEditOps, normalizeCode } from "../src/diff.ts";
@@ -45,7 +47,72 @@ export const scenarios: Record<string, Scenario> = {
   logs: logsScenario,
   "merge-e2": (b) => mergeScenario(b, "e2", "@name lc-test-merge\nA = 1\nB = 2\n", "# player was here\n", "B = 3"),
   "merge-sf": (b) => mergeScenario(b, "starfall", "--@name lc-test-merge\nlocal A = 1\nlocal B = 2\n", "-- player was here\n", "local B = 3"),
+  robot: robotScenario,
 };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Polls the robot's state until `ok` holds or `ms` pass; returns the last state seen. */
+async function waitRobot(b: Bridge, ok: (s: any) => boolean, ms: number): Promise<{ s: any; afterMs: number; ok: boolean }> {
+  const start = Date.now();
+  let s: any;
+  while (true) {
+    s = await must(b, "robot_state", {});
+    if (ok(s)) return { s, afterMs: Date.now() - start, ok: true };
+    if (Date.now() - start > ms) return { s, afterMs: Date.now() - start, ok: false };
+    await sleep(250);
+  }
+}
+
+// A real LiveChip server starts like an AI app would start it: the robot wakes up with the
+// app's name. Closing the server's input (the app quits) puts it back to sleep.
+async function robotScenario(b: Bridge): Promise<string> {
+  const before = await must(b, "robot_state", {});
+  check(before.state === "asleep", `another AI app is already connected (${before.tooltip}); close it first`);
+  const quit = await robotRun(b, "quit");
+  const killed = await robotRun(b, "kill");
+  return `${quit}; ${killed}`;
+}
+
+// "quit": the app closes the server's input, and the server removes its file.
+// "kill": the server dies without cleaning up; its file goes stale and the robot sleeps anyway.
+async function robotRun(b: Bridge, how: "quit" | "kill"): Promise<string> {
+  const entry = path.join(import.meta.dirname, "..", "src", "index.ts");
+  const child = spawn(process.execPath, [entry], { stdio: ["pipe", "pipe", "pipe"] });
+  const exited = new Promise<void>((r) => child.on("exit", () => r()));
+  let replied = false;
+  child.stdout.on("data", (d) => {
+    if (String(d).includes('"id":1')) replied = true;
+  });
+  try {
+    child.stdin.write(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-code", version: "1" } },
+      }) + "\n",
+    );
+    for (let i = 0; i < 60 && !replied; i++) await sleep(50);
+    check(replied, "the server didn't answer initialize");
+    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
+
+    const awake = await waitRobot(b, (s) => s.state === "awake" && s.tooltip === "Connected · Claude Code", 4000);
+    check(awake.ok, `robot not awake as Claude Code within 4 s: ${JSON.stringify(awake.s)}`);
+
+    const found = findGmodDir();
+    const leftover = "dir" in found ? path.join(found.dir, "data", "livechip", "ai", `${child.pid}.json`) : "";
+    if (how === "quit") child.stdin.end();
+    else child.kill("SIGKILL");
+    await Promise.race([exited, sleep(3000)]);
+    const asleep = await waitRobot(b, (s) => s.state === "asleep", 8000);
+    check(asleep.ok, `robot still awake 8 s after the server ${how === "quit" ? "quit" : "was killed"}: ${JSON.stringify(asleep.s)}`);
+    if (leftover) fs.rmSync(leftover, { force: true }); // a killed server's file; the next server start would sweep it too
+    return `${how}: awake after ${awake.afterMs} ms, asleep after ${asleep.afterMs} ms`;
+  } finally {
+    child.kill();
+  }
+}
 
 // The harness first spawns erroring chips (LC_E2_CHIP, LC_SF_CHIP owned by the player,
 // LC_ORPHAN_CHIP owned by nobody) and waits 3 s.

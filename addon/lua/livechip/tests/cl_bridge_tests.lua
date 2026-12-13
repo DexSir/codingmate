@@ -73,7 +73,9 @@ return {
 			Title = function() return "t" end,
 			Validate = function() error("validator broke") end,
 		}
-		local ran = pcall(LiveChip.Editing.finishWrite, "e2", ed, vgui.Create("DPanel"), {}, function(ok, payload) got = { ok = ok, payload = payload } end)
+		local panel = vgui.Create("DPanel")
+		local ran = pcall(LiveChip.Editing.finishWrite, "e2", ed, panel, {}, function(ok, payload) got = { ok = ok, payload = payload } end)
+		panel:Remove()
 		T.ok(ran, "finishWrite didn't throw")
 		T.eq(got and got.ok, false, "replied with an error")
 		T.ok(got and string.find(tostring(got.payload), "validator broke", 1, true) ~= nil, "error says what broke: " .. tostring(got and got.payload))
@@ -87,7 +89,9 @@ return {
 				Title = function() return "t" end,
 				Validate = function() return { ok = true, errors = {} } end,
 			}
-			LiveChip.Editing.finishWrite("e2", ed, vgui.Create("DPanel"), { notes = {} }, function(ok, payload) got = payload end, expected)
+			local panel = vgui.Create("DPanel")
+			pcall(LiveChip.Editing.finishWrite, "e2", ed, panel, { notes = {} }, function(ok, payload) got = payload end, expected)
+			panel:Remove()
 			return table.concat(got and got.notes or {}, " | ")
 		end
 		T.ok(string.find(run("a\nb\nX", "a\nb\n"), "changed while", 1, true) ~= nil, "a stray key press is reported")

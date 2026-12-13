@@ -478,3 +478,13 @@ timer.Create("LiveChipRobot", 0.1, 0, function()
 		p:MoveToFront()
 	end
 end)
+
+-- For the live end-to-end check: who the robot thinks is connected, read fresh from the files.
+-- Typing counts only the typing animation here: this query itself keeps the bridge busy.
+LiveChip.RegisterCommand("robot_state", function(_, reply)
+	local apps = Robot.Apps(Robot.Fresh(Robot.NowMs()))
+	local typer = LiveChip.Typer
+	local typing = typer ~= nil and isfunction(typer.IsRunning) and typer.IsRunning() or false
+	local p = Robot.panel
+	reply(true, { state = Robot.State(apps, typing), tooltip = Robot.Tooltip(apps), visible = IsValid(p) and p:IsVisible() or false })
+end)
