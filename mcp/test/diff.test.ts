@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { computeEditOps, normalizeCode, insertedChars, type EditOp } from "../src/diff.ts";
+import { computeEditOps, normalizeCode, insertedChars, mergeEdits, type EditOp } from "../src/diff.ts";
 
 // Reference applier: ops in ascending order, applied top to bottom with an offset.
 function applyOps(code: string, ops: EditOp[]): string {
@@ -64,4 +64,31 @@ test("separate changes stay separate ops in ascending order", () => {
   const ops = computeEditOps(E2_40, E2_40_EDITED);
   expect(ops.length).toBe(3);
   expect(ops.map((o) => o.at)).toEqual([6, 31, 41]);
+});
+
+// mergeEdits(base, theirs, ours): the player's version (theirs) and Claude's (ours) both started from base.
+test("merge: separate changes both survive", () => {
+  expect(mergeEdits("a\nb\nc\nd", "a\nb\nc\nd\nplayer", "a\nB\nc\nd")).toEqual({ ok: true, code: "a\nB\nc\nd\nplayer" });
+});
+test("merge: neighbouring replaced lines both survive", () => {
+  expect(mergeEdits("a\nb\nc", "a\nP\nc", "a\nb\nC")).toEqual({ ok: true, code: "a\nP\nC" });
+});
+test("merge: the same change on both sides is applied once", () => {
+  expect(mergeEdits("a\nb", "a\nX\nb", "a\nX\nb")).toEqual({ ok: true, code: "a\nX\nb" });
+});
+test("merge: an insertion before the other side's replaced line goes first", () => {
+  expect(mergeEdits("a\nb\nc", "a\nP\nc", "a\nnew\nb\nc")).toEqual({ ok: true, code: "a\nnew\nP\nc" });
+});
+test("merge: both changing the same line conflicts, at the player's line", () => {
+  expect(mergeEdits("x\na\nb\nc", "top\nx\na\nPLAYER\nc", "x\na\nCLAUDE\nc")).toEqual({ ok: false, line: 4 });
+});
+test("merge: both inserting at the same place conflicts", () => {
+  expect(mergeEdits("a\nb", "a\np\nb", "a\nq\nb")).toEqual({ ok: false, line: 2 });
+});
+test("merge: inserting inside a range the player deleted conflicts", () => {
+  expect(mergeEdits("a\nb\nc\nd", "a\nd", "a\nb\nnew\nc\nd")).toEqual({ ok: false, line: 2 });
+});
+test("merge: the conflict line counts only the player's changes above it", () => {
+  // The player added a line at the top and one below Claude's change; both changed line "b".
+  expect(mergeEdits("a\nb\nc\nd", "top\na\nP\nc\nd\nend", "a\nC\nc\nd")).toEqual({ ok: false, line: 3 });
 });

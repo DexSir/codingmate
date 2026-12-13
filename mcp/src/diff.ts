@@ -64,3 +64,48 @@ export function computeEditOps(oldCode: string, newCode: string): EditOp[] {
   flush();
   return ops;
 }
+
+/** Apply ops (ascending, 1-based lines in `code`) top to bottom. */
+export function applyEditOps(code: string, ops: EditOp[]): string {
+  const lines = normalizeCode(code).split("\n");
+  let offset = 0;
+  for (const op of ops) {
+    lines.splice(op.at - 1 + offset, op.del, ...op.ins);
+    offset += op.ins.length - op.del;
+  }
+  return lines.join("\n");
+}
+
+export type MergeResult = { ok: true; code: string } | { ok: false; line: number };
+
+const sameOp = (x: EditOp, y: EditOp) =>
+  x.at === y.at && x.del === y.del && x.ins.length === y.ins.length && x.ins.every((l, i) => l === y.ins[i]);
+
+// Two changes clash when the result would depend on which one wins: they replace
+// overlapping lines, insert at the same place, or one inserts inside lines the other replaces.
+function clash(x: EditOp, y: EditOp): boolean {
+  if (x.del > 0 && y.del > 0) return x.at < y.at + y.del && y.at < x.at + x.del;
+  if (x.del === 0 && y.del === 0) return x.at === y.at;
+  const [ins, range] = x.del === 0 ? [x, y] : [y, x];
+  return ins.at > range.at && ins.at < range.at + range.del;
+}
+
+/**
+ * Three-way line merge. `theirs` (the player's current text) and `ours` (Claude's new
+ * code) both started from `base`. On a clash, `line` is where it is in the player's text.
+ */
+export function mergeEdits(base: string, theirs: string, ours: string): MergeResult {
+  const mine = computeEditOps(base, theirs);
+  const claude = computeEditOps(base, ours);
+  // Line x of base, as a line of the player's text: add the player's changes wholly above it.
+  const theirsLine = (x: number) =>
+    mine.reduce((n, m) => (m.at < x && m.at + m.del <= x ? n + m.ins.length - m.del : n), x);
+  for (const p of mine) {
+    for (const c of claude) {
+      if (clash(p, c) && !sameOp(p, c)) return { ok: false, line: theirsLine(Math.min(p.at, c.at)) };
+    }
+  }
+  const ops = [...mine, ...claude.filter((c) => !mine.some((p) => sameOp(p, c)))];
+  ops.sort((x, y) => x.at - y.at || x.del - y.del);
+  return { ok: true, code: applyEditOps(base, ops) };
+}

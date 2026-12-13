@@ -1,7 +1,7 @@
 // The tools Claude gets. Each one turns into one or two commands for the GMod addon.
 import { z } from "zod";
 import type { BridgeLike, CommandResult } from "./bridge.ts";
-import { computeEditOps, insertedChars, normalizeCode } from "./diff.ts";
+import { computeEditOps, insertedChars, mergeEdits, normalizeCode } from "./diff.ts";
 import { typingDurationMs } from "./pacing.ts";
 
 export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -28,26 +28,59 @@ function toResult(r: CommandResult, note?: string): ToolResult {
 export function createTools(bridge: BridgeLike): ToolDef[] {
   const call = (cmd: string, args: object, timeoutMs = BASE_TIMEOUT_MS) => bridge.send(cmd, args, timeoutMs);
 
+  // The code Claude last saw in each tab (from write_code, read_code or its own edits), so
+  // edit_code can tell what the player changed since and keep it.
+  const seen = new Map<string, string>();
+  const seenKey = (l: string, t: string) => `${l}:${t}`;
+  const EDITED_NOTE = "The player had edited this tab since you last read it. Their changes were kept and your edit was merged into their version.";
+
   async function editCode(args: { lang: string; tab: string; new_code: string; animate?: boolean }): Promise<ToolResult> {
     const animate = args.animate ?? true;
+    const key = seenKey(args.lang, args.tab);
+    const target = normalizeCode(args.new_code);
     const read = await call("read_code", { lang: args.lang, tab: args.tab });
     if (!read.ok) return toResult(read);
 
-    let base: string = read.result.code;
-    let userEdited = false;
+    let current: string = read.result.code;
+    const base = seen.get(key) ?? current;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const ops = computeEditOps(base, args.new_code);
-      if (ops.length === 0) return textResult(userEdited ? "No changes: your latest version already matches." : "No changes.");
-      const durationMs = typingDurationMs(insertedChars(ops), animate);
-      const r = await call("apply_edit", { lang: args.lang, tab: args.tab, base, ops, durationMs }, durationMs + BASE_TIMEOUT_MS);
-      if (!r.ok || !r.result?.conflict) {
-        return toResult(r, userEdited ? "You had edited this tab; the edit was applied to your latest version." : undefined);
+      const userEdited = current !== base;
+      let wanted = target;
+      if (userEdited) {
+        const m = mergeEdits(base, current, target);
+        if (!m.ok) {
+          seen.set(key, current);
+          return textResult(
+            `The player changed this tab around line ${m.line} since you last read it, and your edit changes the same lines, so the tab was left as it is. Their current version is below: base your edit on it.\n\n${current}`,
+            true,
+          );
+        }
+        wanted = m.code;
       }
-      base = r.result.code;
-      userEdited = true;
+      const ops = computeEditOps(current, wanted);
+      if (ops.length === 0) {
+        seen.set(key, current);
+        return textResult(userEdited ? "No changes needed: the player's version already has your edit." : "No changes.");
+      }
+      const durationMs = typingDurationMs(insertedChars(ops), animate);
+      const r = await call("apply_edit", { lang: args.lang, tab: args.tab, base: current, ops, durationMs }, durationMs + BASE_TIMEOUT_MS);
+      if (!r.ok || !r.result?.conflict) {
+        if (r.ok) seen.set(key, wanted);
+        return toResult(r, userEdited ? EDITED_NOTE : undefined);
+      }
+      current = r.result.code;
     }
     return textResult("The tab kept changing while I was editing it. Read it again with read_code and retry.", true);
   }
+
+  // Remember what a tool result shows of a tab.
+  const remember = (l: string, r: CommandResult, code?: string) => {
+    if (r.ok && typeof r.result?.tab === "string") {
+      const c = code ?? r.result.code;
+      if (typeof c === "string") seen.set(seenKey(l, r.result.tab), c);
+    }
+    return r;
+  };
 
   return [
     {
@@ -76,13 +109,13 @@ export function createTools(bridge: BridgeLike): ToolDef[] {
       handler: async (a) => {
         const code = normalizeCode(a.code);
         const durationMs = typingDurationMs(code.length, a.animate ?? true);
-        return toResult(await call("write_code", { lang: a.lang, code, name: a.name, durationMs }, durationMs + BASE_TIMEOUT_MS));
+        return toResult(remember(a.lang, await call("write_code", { lang: a.lang, code, name: a.name, durationMs }, durationMs + BASE_TIMEOUT_MS), code));
       },
     },
     {
       name: "edit_code",
       description:
-        "Change the code in an existing editor tab. Give the complete new code; only the changed lines are retyped, so the player watches the fix happen in place. Use this for every fix. Returns whether the result compiles. If the player edited the tab meanwhile, the edit is applied to their latest version.",
+        "Change the code in an existing editor tab. Give the complete new code; only the changed lines are retyped, so the player watches the fix happen in place. Use this for every fix. Returns whether the result compiles. If the player edited the tab since you last saw it, your edit is merged into their version and their changes are kept; if both changed the same lines, nothing changes and you get their version to work from.",
       inputSchema: {
         lang,
         tab: tabId,
@@ -95,7 +128,7 @@ export function createTools(bridge: BridgeLike): ToolDef[] {
       name: "read_code",
       description: "Read the code in an editor tab (default: the active tab). Use when the player says 'fix this' or before changing their own code.",
       inputSchema: { lang, tab: tabId.optional() },
-      handler: async (a) => toResult(await call("read_code", { lang: a.lang, tab: a.tab })),
+      handler: async (a) => toResult(remember(a.lang, await call("read_code", { lang: a.lang, tab: a.tab }))),
     },
     {
       name: "list_tabs",

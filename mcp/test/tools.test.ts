@@ -69,7 +69,7 @@ test("edit_code: conflict is retried once against the user's version", async () 
   const r = await tool(createTools(b), "edit_code").handler({ lang: "e2", tab: "t1", new_code: "a\nB\nc\nuser line" });
   expect(b.calls.map((c) => c.cmd)).toEqual(["read_code", "apply_edit", "apply_edit"]);
   expect(b.calls[2].args.base).toBe(userVersion);
-  expect(text(r)).toContain("You had edited this tab");
+  expect(text(r)).toContain("The player had edited this tab");
   expect(r.isError).toBeFalsy();
 });
 
@@ -105,4 +105,76 @@ test("get_logs maps unread_only and defaults it to true", async () => {
   await t.handler({ unread_only: false, chip: 3, since: 10 });
   expect(b.calls[0].args).toEqual({ unreadOnly: true });
   expect(b.calls[1].args).toEqual({ unreadOnly: false, chip: 3, since: 10 });
+});
+
+// A tab that really holds text: apply_edit refuses a stale base, like GMod does.
+function applyTestOps(code: string, ops: { at: number; del: number; ins: string[] }[]): string {
+  const lines = code.split("\n");
+  let offset = 0;
+  for (const op of ops) {
+    lines.splice(op.at - 1 + offset, op.del, ...op.ins);
+    offset += op.ins.length - op.del;
+  }
+  return lines.join("\n");
+}
+class TabBridge extends FakeBridge {
+  code: string;
+  beforeApply?: () => void;
+  constructor(code: string) {
+    super((cmd, args) => {
+      if (cmd === "write_code") { this.code = args.code; return ok({ tab: "t1", title: "x", compile: { ok: true, errors: [] } }); }
+      if (cmd === "read_code") return ok({ tab: "t1", title: "x", code: this.code });
+      if (cmd === "apply_edit") {
+        const hook = this.beforeApply;
+        this.beforeApply = undefined;
+        hook?.();
+        if (args.base !== this.code) return ok({ conflict: true, code: this.code });
+        this.code = applyTestOps(this.code, args.ops);
+        return ok({ tab: "t1", compile: { ok: true, errors: [] } });
+      }
+      return ok({});
+    });
+    this.code = code;
+  }
+}
+
+test("edit_code: the player's edits since Claude's last read are kept", async () => {
+  const b = new TabBridge("a\nb\nc");
+  const tools = createTools(b);
+  await tool(tools, "read_code").handler({ lang: "e2", tab: "t1" });
+  b.code = "a\nb\nc\nplayer";
+  const r = await tool(tools, "edit_code").handler({ lang: "e2", tab: "t1", new_code: "a\nB\nc" });
+  expect(b.code).toBe("a\nB\nc\nplayer");
+  expect(text(r)).toContain("The player had edited this tab");
+  expect(r.isError).toBeFalsy();
+});
+
+test("edit_code after write_code keeps the player's later edits", async () => {
+  const b = new TabBridge("");
+  const tools = createTools(b);
+  await tool(tools, "write_code").handler({ lang: "e2", code: "a\nb\nc", animate: false });
+  b.code = "# mine\na\nb\nc";
+  await tool(tools, "edit_code").handler({ lang: "e2", tab: "t1", new_code: "a\nb\nC" });
+  expect(b.code).toBe("# mine\na\nb\nC");
+});
+
+test("edit_code: a change made between read and apply is merged, not reverted", async () => {
+  const b = new TabBridge("a\nb\nc");
+  b.beforeApply = () => { b.code = "a\nb\nc\nuser line"; };
+  const r = await tool(createTools(b), "edit_code").handler({ lang: "e2", tab: "t1", new_code: "a\nB\nc" });
+  expect(b.code).toBe("a\nB\nc\nuser line");
+  expect(text(r)).toContain("The player had edited this tab");
+});
+
+test("edit_code: an overlapping player edit leaves the tab alone and shows their version", async () => {
+  const b = new TabBridge("a\nb\nc");
+  const tools = createTools(b);
+  await tool(tools, "read_code").handler({ lang: "e2", tab: "t1" });
+  b.code = "a\nPLAYER\nc";
+  const r = await tool(tools, "edit_code").handler({ lang: "e2", tab: "t1", new_code: "a\nB\nc" });
+  expect(r.isError).toBe(true);
+  expect(text(r)).toContain("around line 2");
+  expect(text(r)).toContain("a\nPLAYER\nc");
+  expect(b.code).toBe("a\nPLAYER\nc");
+  expect(b.calls.filter((c) => c.cmd === "apply_edit")).toHaveLength(0);
 });
