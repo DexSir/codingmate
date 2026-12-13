@@ -1,0 +1,110 @@
+# LiveChip
+
+Ask Claude for an Expression 2 or Starfall chip and watch it type the code into the
+in-game editor. Then place the chip yourself. If something breaks, tell Claude "there
+are errors": it already has the error log.
+
+LiveChip has two parts:
+
+- **The GMod addon** (`addon/`). It drives the E2 and Starfall editors, catches your chips'
+  errors and prints, and shows a small "N new errors — tell Claude" note on screen.
+- **The MCP server** (`mcp/`). Claude starts it. It talks to the addon through files in
+  `garrysmod/data/livechip/`, because GMod blocks web requests to your own PC. It needs
+  no other GMod addon or MCP.
+
+## What Claude can do with it
+
+| Tool | What it does |
+|---|---|
+| `status` | Is GMod running with LiveChip, which editors are open, how many unread log entries |
+| `open_editor` | Opens the E2 or Starfall editor |
+| `write_code` | Types new code into a **new** tab (about 1.5–6 s of typing), then compile-checks it |
+| `edit_code` | Changes an existing tab: only the changed lines are retyped |
+| `read_code`, `list_tabs` | Reads what's in your editor tabs |
+| `list_chips` | Your own placed E2/Starfall chips, and which one you're aiming at |
+| `update_chip` | Loads a tab's code onto one of **your** chips (default: the one under your crosshair) |
+| `get_logs`, `clear_logs` | The error and print log |
+
+Claude never spawns chips. It can only touch your editors, your own chips and the log.
+It has no "run any Lua" tool.
+
+## Install
+
+You need Garry's Mod with Wiremod (for E2) and/or StarfallEx, Node.js 22.18+ or 23.6+,
+and Claude Code (the `claude` command, or the Claude desktop app's Code tab).
+
+1. **The addon.** Run this from the LiveChip folder:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-addon.ps1
+   ```
+
+   It finds Garry's Mod through Steam and copies `addon\` to
+   `garrysmod\addons\livechip`. You can also copy the folder by hand. **Restart GMod**
+   afterwards: GMod only loads new addon folders at startup.
+
+2. **The MCP server.** Run this from the folder where LiveChip will stay, because the
+   registration points at this folder:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-mcp.ps1
+   ```
+
+   It installs the server's packages if needed, then runs
+   `claude mcp add livechip --scope user -- node "<this folder>\mcp\src\index.ts"`.
+   Open a **new** Claude session afterwards. If you move the folder, run it again.
+
+3. Start a game (singleplayer or your own server with the addon). Then, in Claude:
+   *"open e2 and write a script that …"*.
+
+### If Garry's Mod isn't found
+
+Both scripts and the MCP server look in your Steam libraries. If GMod lives somewhere
+else, set `LIVECHIP_GMOD_DIR` to its `garrysmod` folder, for example:
+
+```powershell
+setx LIVECHIP_GMOD_DIR "D:\Games\GarrysMod\garrysmod"
+```
+
+## In-game settings
+
+| ConVar | Default | |
+|---|---|---|
+| `livechip_typing` | `1` | `0` puts Claude's code in at once, without the typing animation |
+| `livechip_hud` | `1` | `0` hides the "N new errors — tell Claude" note |
+
+While Claude types, a **Skip typing ▶▶** button in the editor finishes it at once.
+One Ctrl+Z undoes a whole write or edit.
+
+## What gets logged
+
+- **Compile errors.** From Claude's writes (marked as already read, since Claude gets them
+  right away), from E2 uploads with the tool, and from clicking the editor's validation bar.
+- **Runtime errors** of your own chips. E2 errors come from the server, which sends them only
+  to the chip's owner. A chip erroring every tick becomes one entry with a count.
+- **Prints.** E2 `print(...)` and Starfall `print`, merged the same way.
+
+## Limits
+
+- **Other people's servers.** GMod only runs the Lua a server sends you, so the addon works
+  in singleplayer, on your own hosted game, and on servers that install it.
+- **Starfall's "monaco" editor** (`sf_editor_tab_editor monaco`, the default for new
+  installs) is a web page that can't be typed into. Claude's code is pasted in at once
+  there. The "wire" editor gets the typing animation.
+- **Starfall chips need one normal upload first.** `update_chip` reuses the chip's file
+  name, so a brand-new Starfall chip needs one upload with the Starfall tool.
+- **Not logged:** E2 `printColor(...)`, and Starfall compile errors that the Starfall tool
+  refuses before uploading.
+- The `erroring` flag in `list_chips` is best effort: it reads E2's red chip colour and
+  Starfall's client-side error mark. The log has the details.
+
+## Development
+
+```powershell
+npm --prefix mcp test          # unit tests
+npm --prefix mcp run typecheck
+node mcp\scripts\smoke.ts      # starts the server over stdio and lists the tools
+node mcp\scripts\e2e.ts status # live checks against a running game (see the script for all scenarios)
+```
+
+In-game self-tests (singleplayer console): `lua_run_cl PrintTable(LiveChip.SelfTest())`.
