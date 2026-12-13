@@ -6,7 +6,8 @@ done, tell the player the one thing left for them (step 6).
 
 LiveChip lets you type Expression 2 and Starfall code into the player's in-game editors. It has
 two parts: the GMod addon (the player already has it: that's where the prompt came from) and a
-small MCP server that you install here. Only download from `github.com/DexSir/livechip`.
+small MCP server that you install here. LiveChip itself only comes from `github.com/DexSir/livechip`
+(Node.js comes from the usual places in step 1).
 
 If your app can't run commands or add MCP servers, stop and tell the player: "This app can't set
 up LiveChip by itself. Paste the prompt into an AI app that can run commands, like Claude Code
@@ -17,18 +18,21 @@ or Cursor."
 Run `node --version`. If Node.js is missing, or older than 22.18 (23.x needs 23.6), install the
 current LTS version:
 
-- Windows: `winget install --id OpenJS.NodeJS.LTS -e`
+- Windows: `winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-source-agreements --accept-package-agreements`
 - macOS: `brew install node`, or the installer from nodejs.org
-- Linux: the distribution's package manager, or nodejs.org
+- Linux: follow https://nodejs.org/en/download (nvm works without root). Many distributions'
+  own Node.js packages are too old.
 
-A new install isn't on the PATH of terminals that were already open. Use the full path to node
-in that case (Windows: `C:\Program Files\nodejs\node.exe`).
+A new install isn't on the PATH of terminals that were already open. Use the full paths to node
+and npm in that case (Windows: `C:\Program Files\nodejs\node.exe` and
+`C:\Program Files\nodejs\npm.cmd`).
 
 ## 2. Download LiveChip
 
-Download `https://github.com/DexSir/livechip/archive/refs/heads/main.zip` and extract it. The zip
-holds one folder, `livechip-main`. Its contents become the LiveChip folder. Delete an older
-LiveChip folder first. No git is needed.
+Download `https://github.com/DexSir/livechip/archive/refs/heads/main.zip` (or `main.tar.gz`) and
+extract it. It holds one folder, `livechip-main`, which becomes the LiveChip folder. Replace an
+older LiveChip folder only once the new one is downloaded and extracted. No git is needed. The
+commands below do all of that and stop at the first error.
 
 | System | LiveChip folder |
 |---|---|
@@ -39,32 +43,40 @@ LiveChip folder first. No git is needed.
 Windows (PowerShell):
 
 ```powershell
-$dir = "$env:LOCALAPPDATA\LiveChip"; $tmp = "$env:TEMP\livechip-setup"
-Remove-Item -Recurse -Force $tmp, $dir -ErrorAction SilentlyContinue
-Invoke-WebRequest https://github.com/DexSir/livechip/archive/refs/heads/main.zip -OutFile "$tmp.zip"
-Expand-Archive "$tmp.zip" $tmp -Force
-Move-Item "$tmp\livechip-main" $dir
+& {
+  $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+  $dir = "$env:LOCALAPPDATA\LiveChip"; $tmp = "$env:LOCALAPPDATA\LiveChip-setup"
+  if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+  New-Item -ItemType Directory $tmp | Out-Null
+  Invoke-WebRequest https://github.com/DexSir/livechip/archive/refs/heads/main.zip -OutFile "$tmp\main.zip" -UseBasicParsing
+  Expand-Archive "$tmp\main.zip" $tmp
+  if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+  Move-Item "$tmp\livechip-main" $dir
+  Remove-Item -Recurse -Force $tmp
+}
 ```
 
 macOS / Linux:
 
 ```sh
-dir="$HOME/Library/Application Support/LiveChip"   # Linux: dir="$HOME/.local/share/livechip"
-rm -rf /tmp/livechip-setup "$dir" && mkdir -p "$(dirname "$dir")"
-curl -fsSL -o /tmp/livechip-setup.zip https://github.com/DexSir/livechip/archive/refs/heads/main.zip
-unzip -q /tmp/livechip-setup.zip -d /tmp/livechip-setup && mv /tmp/livechip-setup/livechip-main "$dir"
+case "$(uname)" in Darwin) dir="$HOME/Library/Application Support/LiveChip" ;; *) dir="$HOME/.local/share/livechip" ;; esac
+tmp="$(mktemp -d)" &&
+curl -fsSL https://github.com/DexSir/livechip/archive/refs/heads/main.tar.gz | tar -xzf - -C "$tmp" &&
+mkdir -p "$(dirname "$dir")" && rm -rf "$dir" && mv "$tmp/livechip-main" "$dir" && rm -rf "$tmp"
 ```
 
 ## 3. Install its packages
 
-In `<LiveChip folder>/mcp`, run `npm install --omit=dev`.
+In `<LiveChip folder>/mcp`, run `npm install --omit=dev` (after a new Node.js install, with the
+full path to npm from step 1).
 
 ## 4. Check it
 
 Run `node "<LiveChip folder>/mcp/src/index.ts" --check`. It prints a few lines and ends with
 `LiveChip is ready.` Go on only then. Otherwise fix what it says:
 
-- **Node.js too old:** go back to step 1.
+- **Node.js too old**, or node stops with `Unknown file extension ".ts"` before printing
+  anything: go back to step 1.
 - **Garry's Mod not found:** ask the player where Garry's Mod is installed. Then set the
   environment variable `LIVECHIP_GMOD_DIR` to its `garrysmod` folder (the one that holds
   `gameinfo.txt`, like `D:\SteamLibrary\steamapps\common\GarrysMod\garrysmod`). Set it for the
@@ -85,7 +97,8 @@ apart from `LIVECHIP_GMOD_DIR` if step 4 needed it.
 
 Claude Code: run `claude mcp remove livechip --scope user` (an error just means there was none),
 then `claude mcp add --scope user livechip -- "<full path to node>" "<full path to index.ts>"`.
-Add `--env LIVECHIP_GMOD_DIR=<folder>` before `livechip` if step 4 needed it.
+If step 4 needed `LIVECHIP_GMOD_DIR`, run this instead (`-e` goes after the name):
+`claude mcp add --scope user livechip -e LIVECHIP_GMOD_DIR=<folder> -- "<full path to node>" "<full path to index.ts>"`.
 
 Other apps: use your app's own way to add a stdio MCP server, for example its settings file or
 its command for adding servers.

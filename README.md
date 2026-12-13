@@ -35,7 +35,11 @@ You need Garry's Mod with Wiremod (for E2) and/or StarfallEx, plus an AI app tha
 commands, like Claude Code (the `claude` command or the Claude desktop app's Code tab) or
 Cursor.
 
-1. **Get the addon** and start a game (singleplayer, or a server that has LiveChip).
+1. **Get the addon.** Until it's on the Steam Workshop: download this repo
+   ([zip](https://github.com/DexSir/livechip/archive/refs/heads/main.zip)) and copy its `addon`
+   folder into `garrysmod/addons`, renamed to `livechip` (so you have
+   `garrysmod/addons/livechip/lua`). Then start a game (singleplayer, or a server that has
+   LiveChip).
 2. **Open the E2 or Starfall editor.** A little robot peeks up from the bottom-right corner
    of the screen. While no AI app is connected it's asleep: click it.
 3. **Press Copy and paste the prompt into your AI app.** The AI downloads LiveChip from this
@@ -47,7 +51,8 @@ Then ask for a chip, like *"write an E2 that …"*. To update LiveChip, paste th
 
 ### If Garry's Mod isn't found
 
-The MCP server looks in your Steam libraries (and Steam's default folder on macOS and Linux).
+The MCP server looks in your Steam libraries, and in Steam's default folders on macOS and
+Linux (Flatpak and Snap included).
 If GMod lives somewhere else, set `LIVECHIP_GMOD_DIR` to its `garrysmod` folder, for example:
 
 ```powershell
