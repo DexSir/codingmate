@@ -5,13 +5,23 @@ local Tabs = LiveChip.Tabs
 
 Tabs.byPanel = Tabs.byPanel or setmetatable({}, { __mode = "k" }) -- panel -> { id, ours }
 Tabs.byId = Tabs.byId or setmetatable({}, { __mode = "v" })       -- id -> panel
-Tabs.nextId = Tabs.nextId or 1
+Tabs.counterPath = Tabs.counterPath or "livechip/tab_counter.txt"
+
+--- Continue numbering from the last id handed out, which is saved in DATA: a map change
+--- or restart starts the Lua state over, and an old id must never point at another tab.
+function Tabs.Init(path)
+	Tabs.counterPath = path or Tabs.counterPath
+	file.CreateDir(string.GetPathFromFilename(Tabs.counterPath))
+	Tabs.nextId = (tonumber(file.Read(Tabs.counterPath, "DATA") or "") or 0) + 1
+end
+if not Tabs.nextId then Tabs.Init() end
 
 --- The id for a tab's panel; `ours` marks tabs Claude created (it sticks once set).
 function Tabs.IdFor(panel, ours)
 	local entry = Tabs.byPanel[panel]
 	if not entry then
 		entry = { id = "t" .. Tabs.nextId, ours = ours and true or false }
+		file.Write(Tabs.counterPath, tostring(Tabs.nextId))
 		Tabs.nextId = Tabs.nextId + 1
 		Tabs.byPanel[panel] = entry
 		Tabs.byId[entry.id] = panel
