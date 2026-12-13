@@ -1,0 +1,115 @@
+-- Editor commands, the same for every language adapter in LiveChip.Editors:
+-- open_editor, write_code, list_tabs, read_code, apply_edit.
+LiveChip = LiveChip or {}
+local Tabs, Typer = LiveChip.Tabs, LiveChip.Typer
+
+local MISSING = {
+	e2 = "Expression 2 (Wiremod) isn't installed here.",
+	starfall = "StarfallEx isn't installed here.",
+}
+
+local function editorFor(lang)
+	local ed = LiveChip.Editors[lang]
+	if not ed then return nil, "Unknown language: " .. tostring(lang) .. ' (use "e2" or "starfall").' end
+	if not ed.IsAvailable() then return nil, MISSING[lang] end
+	return ed
+end
+
+local function belongsTo(ed, panel)
+	for _, t in ipairs(ed.ListTabs()) do
+		if t.panel == panel then return true end
+	end
+	return false
+end
+
+--- The panel for `tab` (an id) in this editor, or its active tab when tab is nil.
+local function panelFor(ed, tab)
+	if tab == nil then
+		local p = ed.IsOpen() and ed.ActiveTab() or nil
+		if not p then return nil, "The editor isn't open, so there's no active tab. Give a tab id from list_tabs." end
+		return p
+	end
+	local p = Tabs.Panel(tab)
+	if not p or not belongsTo(ed, p) then
+		return nil, "No tab with id " .. tostring(tab) .. " (it may have been closed). Use list_tabs."
+	end
+	return p
+end
+
+LiveChip.Editing = LiveChip.Editing or {}
+LiveChip.Editing.editorFor = editorFor
+LiveChip.Editing.panelFor = panelFor
+
+-- After typing: refresh the editor, compile-check, tell the log, reply.
+local function finishWrite(lang, ed, panel, info, reply)
+	if ed.AfterWrite then pcall(ed.AfterWrite, panel) end
+	local compile = ed.Validate(ed.GetCode(panel))
+	local title = ed.Title(panel)
+	hook.Run("LiveChip_Compiled", lang, title, compile)
+	reply(true, {
+		tab = Tabs.IdFor(panel, false),
+		title = title,
+		compile = compile,
+		finishedEarly = info.finishedEarly,
+		notes = info.notes,
+	})
+end
+
+local function lines(code)
+	return string.Explode("\n", code)
+end
+
+LiveChip.RegisterCommand("open_editor", function(args, reply)
+	local ed, err = editorFor(args.lang)
+	if not ed then return reply(false, err) end
+	ed.Open()
+	reply(true, { lang = args.lang, opened = true })
+end)
+
+LiveChip.RegisterCommand("write_code", function(args, reply)
+	local ed, err = editorFor(args.lang)
+	if not ed then return reply(false, err) end
+	if not isstring(args.code) then return reply(false, "write_code needs code.") end
+	local panel = ed.NewTab(args.name)
+	Tabs.IdFor(panel, true)
+	Typer.Start(ed.MakeCtrl(panel), { { at = 1, del = 1, ins = lines(args.code) } }, tonumber(args.durationMs) or 0,
+		function(info, typeErr)
+			if not info then return reply(false, typeErr) end
+			finishWrite(args.lang, ed, panel, info, reply)
+		end)
+end)
+
+LiveChip.RegisterCommand("list_tabs", function(args, reply)
+	local ed, err = editorFor(args.lang)
+	if not ed then return reply(false, err) end
+	local out = {}
+	for _, t in ipairs(ed.ListTabs()) do
+		local id = Tabs.IdFor(t.panel, false)
+		out[#out + 1] = { tab = id, title = t.title, active = t.active, ours = Tabs.IsOurs(id) }
+	end
+	reply(true, { tabs = out })
+end)
+
+LiveChip.RegisterCommand("read_code", function(args, reply)
+	local ed, err = editorFor(args.lang)
+	if not ed then return reply(false, err) end
+	local panel, perr = panelFor(ed, args.tab)
+	if not panel then return reply(false, perr) end
+	reply(true, { tab = Tabs.IdFor(panel, false), title = ed.Title(panel), code = ed.GetCode(panel) })
+end)
+
+LiveChip.RegisterCommand("apply_edit", function(args, reply)
+	local ed, err = editorFor(args.lang)
+	if not ed then return reply(false, err) end
+	if args.tab == nil then return reply(false, "apply_edit needs a tab id.") end
+	local panel, perr = panelFor(ed, args.tab)
+	if not panel then return reply(false, perr) end
+	local current = ed.GetCode(panel)
+	if current ~= args.base then return reply(true, { conflict = true, code = current }) end
+	ed.Activate(panel)
+	Typer.Start(ed.MakeCtrl(panel), istable(args.ops) and args.ops or {}, tonumber(args.durationMs) or 0,
+		function(info, typeErr)
+			if not info then return reply(false, typeErr) end
+			finishWrite(args.lang, ed, panel, info, reply)
+		end)
+end)

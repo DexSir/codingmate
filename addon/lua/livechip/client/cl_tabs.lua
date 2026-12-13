@@ -1,0 +1,35 @@
+-- Stable ids ("t1", "t2", ...) for editor tabs, tied to each tab's text panel.
+LiveChip = LiveChip or {}
+LiveChip.Tabs = LiveChip.Tabs or {}
+local Tabs = LiveChip.Tabs
+
+Tabs.byPanel = Tabs.byPanel or setmetatable({}, { __mode = "k" }) -- panel -> { id, ours }
+Tabs.byId = Tabs.byId or setmetatable({}, { __mode = "v" })       -- id -> panel
+Tabs.nextId = Tabs.nextId or 1
+
+--- The id for a tab's panel; `ours` marks tabs Claude created (it sticks once set).
+function Tabs.IdFor(panel, ours)
+	local entry = Tabs.byPanel[panel]
+	if not entry then
+		entry = { id = "t" .. Tabs.nextId, ours = ours and true or false }
+		Tabs.nextId = Tabs.nextId + 1
+		Tabs.byPanel[panel] = entry
+		Tabs.byId[entry.id] = panel
+	elseif ours then
+		entry.ours = true
+	end
+	return entry.id
+end
+
+--- The panel for an id, or nil if it's unknown or the tab is gone.
+function Tabs.Panel(id)
+	local panel = Tabs.byId[id]
+	if panel and IsValid(panel) then return panel end
+	return nil
+end
+
+function Tabs.IsOurs(id)
+	local panel = Tabs.byId[id]
+	local entry = panel and Tabs.byPanel[panel]
+	return entry ~= nil and entry.ours
+end

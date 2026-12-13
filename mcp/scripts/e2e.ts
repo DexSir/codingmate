@@ -2,6 +2,9 @@
 import path from "node:path";
 import { Bridge } from "../src/bridge.ts";
 import { findGmodDir } from "../src/gmodPath.ts";
+import { computeEditOps, normalizeCode } from "../src/diff.ts";
+import { typingDurationMs } from "../src/pacing.ts";
+import { createTools } from "../src/tools.ts";
 
 type Scenario = (b: Bridge) => Promise<string>;
 
@@ -25,7 +28,91 @@ export const scenarios: Record<string, Scenario> = {
     check(s.editors && s.editors.e2 && s.editors.starfall, "status has no editors block");
     return `player ${s.player}, map ${s.map}, heartbeat age ${hb.ageMs} ms`;
   },
+  "write-e2": (b) => writeScenario(b, "e2", E2_FIXTURE),
+  "edit-e2": (b) => editScenario(b, "e2", E2_EDIT_BASE),
+  "compile-e2": (b) => compileScenario(b, "e2", "@name lc-test-compile\nprint(Undefined + 1)\n"),
 };
+
+// 30 lines: UTF-8, tab indents, blank lines, CRLF line endings and a trailing newline.
+export const E2_FIXTURE = [
+  "@name lc-test-write",
+  "@inputs",
+  "@outputs Out",
+  "@persist Count Msg:string",
+  "",
+  "# LiveChip e2e fixture ✓ — é",
+  "if (first()) {",
+  "\tCount = 0",
+  "\tMsg = \"héllo ✓\"",
+  "\tprint(Msg)",
+  "}",
+  "",
+  "interval(1000)",
+  "Count++",
+  "",
+  "\t# tab-indented comment",
+  "",
+  "if (Count > 3) {",
+  "\tOut = Count * 2",
+  "} else {",
+  "\tOut = 0",
+  "}",
+  "",
+  "# more lines",
+  "# so the fixture",
+  "# is thirty lines",
+  "# long and types",
+  "# for a while",
+  "",
+  "",
+].join("\r\n");
+
+const E2_EDIT_BASE = "@name lc-test-edit\n@outputs Out\n\nOut = 1\nprint(\"one\")\n";
+
+async function writeScenario(b: Bridge, lang: "e2" | "starfall", fixture: string): Promise<string> {
+  await must(b, "open_editor", { lang });
+  const before = await must(b, "list_tabs", { lang });
+  const active = before.tabs.find((t: any) => t.active);
+  const activeCode = active ? (await must(b, "read_code", { lang, tab: active.tab })).code : null;
+
+  const code = normalizeCode(fixture);
+  const durationMs = typingDurationMs(code.length, true);
+  const t0 = Date.now();
+  const w = await must(b, "write_code", { lang, code, name: `lc-test-write-${lang}`, durationMs }, durationMs + 10_000);
+  const elapsed = (Date.now() - t0) / 1000;
+
+  check(w.compile && w.compile.ok, `compile failed: ${JSON.stringify(w.compile)}`);
+  check(elapsed >= 1.5 && elapsed <= 9, `typing took ${elapsed}s (want 1.5–9 s)`);
+  const back = await must(b, "read_code", { lang, tab: w.tab });
+  check(back.code === code, `read-back differs:\n--- want\n${JSON.stringify(code)}\n--- got\n${JSON.stringify(back.code)}`);
+  const after = await must(b, "list_tabs", { lang });
+  check(after.tabs.length === before.tabs.length + 1, `tab count ${before.tabs.length} -> ${after.tabs.length}`);
+  if (active) {
+    const again = await must(b, "read_code", { lang, tab: active.tab });
+    check(again.code === activeCode, "the previously active tab changed");
+  }
+  return `tab ${w.tab}, ${code.length} chars in ${elapsed.toFixed(2)} s, notes ${JSON.stringify(w.notes)}`;
+}
+
+async function editScenario(b: Bridge, lang: "e2" | "starfall", base: string): Promise<string> {
+  const w = await must(b, "write_code", { lang, code: base, name: `lc-test-edit-${lang}`, durationMs: 0 });
+  const newCode = base.replace("Out = 1", "Out = 42");
+  const ops = computeEditOps(base, newCode);
+  check(ops.length === 1, `expected one op, got ${ops.length}`);
+  const edit = createTools(b).find((t) => t.name === "edit_code")!;
+  const r = await edit.handler({ lang, tab: w.tab, new_code: newCode });
+  check(!r.isError, `edit_code failed: ${r.content[0].text}`);
+  const back = await must(b, "read_code", { lang, tab: w.tab });
+  check(back.code === newCode, `read-back differs: ${JSON.stringify(back.code)}`);
+  return `tab ${w.tab}, 1 op`;
+}
+
+async function compileScenario(b: Bridge, lang: "e2" | "starfall", bad: string): Promise<string> {
+  const w = await must(b, "write_code", { lang, code: bad, name: `lc-test-compile-${lang}`, durationMs: 0 });
+  check(w.compile && w.compile.ok === false, `expected a compile error, got ${JSON.stringify(w.compile)}`);
+  check(typeof w.compile.errors[0]?.line === "number", `first error has no line: ${JSON.stringify(w.compile.errors[0])}`);
+  return `error at line ${w.compile.errors[0].line}: ${w.compile.errors[0].message}`;
+}
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 if (isMain) {

@@ -10,6 +10,9 @@ local CLIENT_FILES = {
 	"livechip/client/cl_commands.lua",
 	"livechip/client/cl_bridge.lua",
 	"livechip/client/cl_typer.lua",
+	"livechip/client/cl_tabs.lua",
+	"livechip/client/cl_editor_e2.lua",
+	"livechip/client/cl_editor_cmds.lua",
 }
 local SERVER_FILES = {}
 
