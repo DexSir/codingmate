@@ -1,0 +1,12 @@
+--@name CodingMate demo - neon clock
+--@author CodingMate
+--@client
+
+local font = render.createFont("Roboto", 64, 800)
+
+hook.add("render", "clock", function()
+    local hue = (timer.curtime() * 40) % 360
+    render.setColor(Color(hue, 1, 1):hsvToRGB())
+    render.setFont(font)
+    render.drawSimpleText(256, 256, os.date("%H:%M:%S"), 1, 1)
+end)

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- The Steam Workshop thumbnail (concept A, "Editors + robot"), 512×512.
+     scripts/build-thumbnail.ps1 renders it with Edge and saves workshop/thumbnail.jpg.
+     shots/*.jpg are real editor screenshots, cropped at the editor's tab bar. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; background: #12141a; overflow: hidden; }
+  .thumb { width: 512px; height: 512px; position: relative; overflow: hidden; background: #12141a; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
+  .title { position: absolute; left: 26px; top: 22px; font: 900 60px "Segoe UI Black", "Arial Black", sans-serif; letter-spacing: -1px; line-height: 1; text-shadow: 0 4px 0 rgba(0, 0, 0, .45); }
+  .title .mate { color: #34c759; }
+  .sub { position: absolute; left: 28px; top: 90px; font: 700 22px "Segoe UI", sans-serif; color: #d9dde6; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .shot { position: absolute; overflow: hidden; border: 2px solid #2b2f3a; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); background: #1e1e1e; }
+  .shot img { position: absolute; left: 0; top: 0; }
+  .badge { position: absolute; font: 800 15px "Segoe UI", sans-serif; letter-spacing: .5px; padding: 4px 10px; border-radius: 4px; color: #fff; }
+  .e2-badge { background: #c0392b; }
+  .sf-badge { background: #2f6fd6; }
+  .bot { position: absolute; filter: drop-shadow(0 0 18px rgba(52, 199, 89, .55)) drop-shadow(0 8px 10px rgba(0, 0, 0, .6)); }
+</style>
+</head>
+<body>
+<div class="thumb">
+  <div class="title">Coding<span class="mate">Mate</span></div>
+  <div class="sub">AI writes your chips, live</div>
+
+  <div class="shot" style="left:26px; top:138px; width:360px; height:187px; transform:rotate(-3deg)">
+    <img src="shots/e2.jpg" width="550" alt="">
+  </div>
+  <div class="badge e2-badge" style="left:30px; top:128px; transform:rotate(-3deg)">E2</div>
+
+  <div class="shot" style="left:150px; top:300px; width:340px; height:127px; transform:rotate(2.5deg)">
+    <img src="shots/sf.jpg" width="495" alt="">
+  </div>
+  <div class="badge sf-badge" style="left:405px; top:290px; transform:rotate(2.5deg)">Starfall</div>
+
+  <!-- The awake robot, the same drawing as in the game's editor corner. -->
+  <svg class="bot" style="left:14px; top:330px" width="190" height="190" viewBox="0 0 32 32">
+    <line x1="16" y1="3" x2="16" y2="8" stroke="#1b1b1d" stroke-width="1.5"/>
+    <circle cx="16" cy="3.2" r="2.4" fill="#34c759"/>
+    <rect x="4" y="8" width="24" height="22" rx="7" fill="#f2f2f4" stroke="#1b1b1d" stroke-width="1.5"/>
+    <ellipse cx="11.5" cy="17" rx="2.2" ry="3" fill="#1b1b1d"/>
+    <ellipse cx="20.5" cy="17" rx="2.2" ry="3" fill="#1b1b1d"/>
+    <path d="M12.5 23 q3.5 2.2 7 0" stroke="#1b1b1d" stroke-width="1.2" fill="none"/>
+  </svg>
+</div>
+</body>
+</html>
