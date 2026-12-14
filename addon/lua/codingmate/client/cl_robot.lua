@@ -9,7 +9,7 @@ local Robot = CodingMate.Robot
 
 local cvIcon = CreateClientConVar("codingmate_icon", "1", true, false, "CodingMate: show the robot in the editor's corner")
 
-Robot.Prompt = "Set up CodingMate so you can write Expression 2 and Starfall code in my Garry's Mod editors. Follow the steps at https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md and do them all yourself."
+Robot.Prompt = "Set up CodingMate so you can write code for me in the Expression 2 and Starfall editors inside Garry's Mod. Follow the steps at https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md and do them all yourself."
 Robot.dir = Robot.dir or "codingmate/ai"
 
 -- The server rewrites its file every 2 s; three missed writes means it's gone.

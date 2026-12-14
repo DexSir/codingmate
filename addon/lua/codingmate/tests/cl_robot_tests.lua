@@ -35,7 +35,7 @@ end
 
 return {
 	["the prompt is exact"] = function(T)
-		T.eq(R().Prompt, "Set up CodingMate so you can write Expression 2 and Starfall code in my Garry's Mod editors. Follow the steps at https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md and do them all yourself.")
+		T.eq(R().Prompt, "Set up CodingMate so you can write code for me in the Expression 2 and Starfall editors inside Garry's Mod. Follow the steps at https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md and do them all yourself.")
 	end,
 
 	["fresh files count"] = function(T)
