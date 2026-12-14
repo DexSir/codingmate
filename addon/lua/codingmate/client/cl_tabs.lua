@@ -1,11 +1,11 @@
 -- Stable ids ("t1", "t2", ...) for editor tabs, tied to each tab's text panel.
-LiveChip = LiveChip or {}
-LiveChip.Tabs = LiveChip.Tabs or {}
-local Tabs = LiveChip.Tabs
+CodingMate = CodingMate or {}
+CodingMate.Tabs = CodingMate.Tabs or {}
+local Tabs = CodingMate.Tabs
 
 Tabs.byPanel = Tabs.byPanel or setmetatable({}, { __mode = "k" }) -- panel -> { id, ours }
 Tabs.byId = Tabs.byId or setmetatable({}, { __mode = "v" })       -- id -> panel
-Tabs.counterPath = Tabs.counterPath or "livechip/tab_counter.txt"
+Tabs.counterPath = Tabs.counterPath or "codingmate/tab_counter.txt"
 
 --- Continue numbering from the last id handed out, which is saved in DATA: a map change
 --- or restart starts the Lua state over, and an old id must never point at another tab.

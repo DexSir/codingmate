@@ -1,9 +1,9 @@
 -- The player's own placed chips: list them, and load an editor tab's code onto one.
--- LiveChip never spawns chips; the server still checks every upload with prop protection.
-LiveChip = LiveChip or {}
-LiveChip.Chips = LiveChip.Chips or {}
-local Chips = LiveChip.Chips
-local Tabs = LiveChip.Tabs
+-- CodingMate never spawns chips; the server still checks every upload with prop protection.
+CodingMate = CodingMate or {}
+CodingMate.Chips = CodingMate.Chips or {}
+local Chips = CodingMate.Chips
+local Tabs = CodingMate.Tabs
 
 local KIND_BY_CLASS = { gmod_wire_expression2 = "e2", starfall_processor = "starfall" }
 local LABEL = { e2 = "E2", starfall = "Starfall" }
@@ -60,7 +60,7 @@ end
 
 -- Which editor a tab belongs to.
 local function langOfPanel(panel)
-	for lang, ed in pairs(LiveChip.Editors) do
+	for lang, ed in pairs(CodingMate.Editors) do
 		if ed.IsAvailable() then
 			for _, t in ipairs(ed.ListTabs()) do
 				if t.panel == panel then return lang, ed end
@@ -86,7 +86,7 @@ end
 
 local function resolveTab(tab, kind, id)
 	if tab == nil then
-		local ed = LiveChip.Editors[kind]
+		local ed = CodingMate.Editors[kind]
 		local panel = ed and ed.IsAvailable() and ed.IsOpen() and ed.ActiveTab() or nil
 		if not panel then return nil, "No " .. LABEL[kind] .. " tab is open to load from." end
 		return panel, ed
@@ -137,11 +137,11 @@ function Chips.Upload(ent, kind, code, tabPath)
 	return true
 end
 
-LiveChip.RegisterCommand("list_chips", function(args, reply)
+CodingMate.RegisterCommand("list_chips", function(args, reply)
 	reply(true, { chips = Chips.List() })
 end)
 
-LiveChip.RegisterCommand("update_chip", function(args, reply)
+CodingMate.RegisterCommand("update_chip", function(args, reply)
 	local ent, err = resolveChip(args.chip)
 	if not ent then return reply(false, err) end
 	local kind, id = Chips.Kind(ent), ent:EntIndex()

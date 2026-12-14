@@ -1,4 +1,4 @@
--- Self-tests for loading code onto chips. Run: LiveChip.SelfTest("chips")
+-- Self-tests for loading code onto chips. Run: CodingMate.SelfTest("chips")
 -- Wiremod's and Starfall's upload functions are stubbed, so nothing reaches a real chip.
 local function fakeEnt(id, sfdata) return { sfdata = sfdata, EntIndex = function() return id end } end
 
@@ -15,7 +15,7 @@ return {
 		local pushed = 0
 		local ok, err
 		withStub(SF, "PushStarfall", function() pushed = pushed + 1 end, function()
-			ok, err = LiveChip.Chips.Upload(fakeEnt(4321, { owner = game.GetWorld(), mainfile = "m.txt", files = { ["m.txt"] = "old" } }), "starfall", "new")
+			ok, err = CodingMate.Chips.Upload(fakeEnt(4321, { owner = game.GetWorld(), mainfile = "m.txt", files = { ["m.txt"] = "old" } }), "starfall", "new")
 		end)
 		T.eq(ok, false)
 		T.eq(pushed, 0, "nothing pushed")
@@ -26,7 +26,7 @@ return {
 		local got
 		local ok
 		withStub(SF, "PushStarfall", function(ent, data) got = data end, function()
-			ok = LiveChip.Chips.Upload(fakeEnt(4322, { owner = LocalPlayer(), mainfile = "m.txt", files = { ["m.txt"] = "old", ["lib.txt"] = "lib" } }), "starfall", "new")
+			ok = CodingMate.Chips.Upload(fakeEnt(4322, { owner = LocalPlayer(), mainfile = "m.txt", files = { ["m.txt"] = "old", ["lib.txt"] = "lib" } }), "starfall", "new")
 		end)
 		T.eq(ok, true)
 		T.eq(got and got.files["m.txt"], "new")
@@ -41,7 +41,7 @@ return {
 		withStub(WireLib, "Expression2Upload", function(id, code, filepath)
 			seenPath, seenArg, seenCode = wire_expression2_editor:GetChosenFile(), filepath, code
 		end, function()
-			LiveChip.Chips.Upload(fakeEnt(4323), "e2", "@name x", "expression2/lc_test_tab.txt")
+			CodingMate.Chips.Upload(fakeEnt(4323), "e2", "@name x", "expression2/lc_test_tab.txt")
 		end)
 		T.eq(seenPath, "expression2/lc_test_tab.txt", "Wiremod sees the uploaded tab's file")
 		T.eq(seenArg, nil, "no file path argument (Wiremod would re-read the code from disk)")

@@ -1,5 +1,5 @@
--- Self-tests for tab ids. Run: LiveChip.SelfTest("tabs")
-local Tabs = LiveChip.Tabs
+-- Self-tests for tab ids. Run: CodingMate.SelfTest("tabs")
+local Tabs = CodingMate.Tabs
 
 return {
 	["same panel keeps its id, different panels differ"] = function(T)
@@ -35,7 +35,7 @@ return {
 		-- A map change restarts the client Lua state; old ids must never come back for other tabs.
 		-- The counter is seeded high so the test can't hand out an id a real tab uses.
 		local saved = { path = Tabs.counterPath, nextId = Tabs.nextId }
-		local path = "livechip/selftest_tab_counter.txt"
+		local path = "codingmate/selftest_tab_counter.txt"
 		file.Write(path, "900000")
 		local ok, err = pcall(function()
 			Tabs.Init(path)

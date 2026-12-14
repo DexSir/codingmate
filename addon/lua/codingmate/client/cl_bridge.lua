@@ -1,9 +1,9 @@
--- The shared-folder link with the LiveChip MCP server (garrysmod/data/livechip/).
+-- The shared-folder link with the CodingMate MCP server (garrysmod/data/codingmate/).
 -- inbox/<id>.json  : commands from the MCP server (one at a time)
 -- outbox/<id>.json : our answers (written as .part.txt, then renamed)
 -- heartbeat.json   : rewritten every second so the MCP server knows we're alive
-LiveChip = LiveChip or {}
-LiveChip.Bridge = LiveChip.Bridge or {}
+CodingMate = CodingMate or {}
+CodingMate.Bridge = CodingMate.Bridge or {}
 
 local STALE_COMMAND_S = 30
 local BUSY_LIMIT_S = 30 -- longer than any command takes (typing is capped at a few seconds)
@@ -11,8 +11,8 @@ local BUSY_LIMIT_S = 30 -- longer than any command takes (typing is capped at a 
 local Bridge = {}
 Bridge.__index = Bridge
 
---- dir: folder under data/. commands: name -> handler (defaults to LiveChip.Commands).
-function LiveChip.Bridge.New(dir, commands)
+--- dir: folder under data/. commands: name -> handler (defaults to CodingMate.Commands).
+function CodingMate.Bridge.New(dir, commands)
 	return setmetatable({ dir = dir, commands = commands, busy = false, clock = SysTime }, Bridge)
 end
 
@@ -26,13 +26,13 @@ function Bridge:WriteResult(id, ok, payload)
 	if ok then body.result = payload or {} else body.error = tostring(payload) end
 	local encoded, json = pcall(util.TableToJSON, body)
 	if not encoded or not json then
-		json = util.TableToJSON({ id = id, ok = false, error = "LiveChip couldn't encode the result: " .. tostring(json) })
+		json = util.TableToJSON({ id = id, ok = false, error = "CodingMate couldn't encode the result: " .. tostring(json) })
 	end
 	local part = self.dir .. "/outbox/" .. id .. ".part.txt"
 	file.Write(part, json)
 	if not file.Rename(part, self.dir .. "/outbox/" .. id .. ".json") then
 		file.Delete(part)
-		ErrorNoHalt("[LiveChip] couldn't publish the result for " .. id .. "\n")
+		ErrorNoHalt("[CodingMate] couldn't publish the result for " .. id .. "\n")
 	end
 end
 
@@ -49,8 +49,8 @@ function Bridge:Dispatch(msg)
 		self:WriteResult(id, ok, payload)
 	end
 	-- If a handler never answers (a bug), don't hold every later command back forever.
-	self.giveUp = function() reply(false, "LiveChip gave up on this command: it never finished in GMod. Try again.") end
-	local handlers = self.commands or LiveChip.Commands
+	self.giveUp = function() reply(false, "CodingMate gave up on this command: it never finished in GMod. Try again.") end
+	local handlers = self.commands or CodingMate.Commands
 	local fn = handlers[msg.cmd]
 	if not fn then return reply(false, "Unknown command: " .. tostring(msg.cmd)) end
 	local ran, err = pcall(fn, istable(msg.args) and msg.args or {}, reply)
@@ -81,21 +81,21 @@ end
 
 function Bridge:WriteHeartbeat()
 	file.CreateDir(self.dir)
-	file.Write(self.dir .. "/heartbeat.json", util.TableToJSON(LiveChip.EnvInfo()))
+	file.Write(self.dir .. "/heartbeat.json", util.TableToJSON(CodingMate.EnvInfo()))
 end
 
 -- The live link. Timed by SysTime so it keeps going while GMod is unfocused.
-LiveChip.Live = LiveChip.Bridge.New("livechip")
-LiveChip.Live:Ensure()
+CodingMate.Live = CodingMate.Bridge.New("codingmate")
+CodingMate.Live:Ensure()
 local nextPoll, nextBeat = 0, 0
-hook.Add("Think", "LiveChip_Bridge", function()
+hook.Add("Think", "CodingMate_Bridge", function()
 	local now = SysTime()
 	if now >= nextPoll then
 		nextPoll = now + 0.1
-		LiveChip.Live:Poll()
+		CodingMate.Live:Poll()
 	end
 	if now >= nextBeat and IsValid(LocalPlayer()) then
 		nextBeat = now + 1
-		LiveChip.Live:WriteHeartbeat()
+		CodingMate.Live:WriteHeartbeat()
 	end
 end)

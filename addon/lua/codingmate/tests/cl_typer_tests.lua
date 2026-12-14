@@ -1,5 +1,5 @@
--- Self-tests for the typing engine. Run: LiveChip.SelfTest("typer")
-local Typer = LiveChip.Typer
+-- Self-tests for the typing engine. Run: CodingMate.SelfTest("typer")
+local Typer = CodingMate.Typer
 
 -- In-memory stand-in for an editor tab (byte columns, like the real adapters give).
 local function fakeCtrl(text)
@@ -201,8 +201,8 @@ return {
 		T.ok(info and table.concat(info.notes, " "):find("pasted", 1, true), "paste note")
 	end,
 
-	["livechip_typing 0 is instant with no Think hook left"] = function(T)
-		local cv = GetConVar("livechip_typing")
+	["codingmate_typing 0 is instant with no Think hook left"] = function(T)
+		local cv = GetConVar("codingmate_typing")
 		local before = cv:GetString()
 		cv:SetString("0")
 		local c = fakeCtrl("")
@@ -211,7 +211,7 @@ return {
 		cv:SetString(before)
 		T.eq(c.text, "q = 1\nr = 2")
 		T.ok(info ~= nil, "done at once")
-		T.eq(hook.GetTable().Think and hook.GetTable().Think.LiveChip_Typer, nil)
+		T.eq(hook.GetTable().Think and hook.GetTable().Think.CodingMate_Typer, nil)
 	end,
 
 	["a second start while typing is refused"] = function(T)

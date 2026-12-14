@@ -1,10 +1,10 @@
 -- Adapter for Wiremod's Expression 2 editor (frame: global wire_expression2_editor,
 -- one Expression2Editor text panel per tab).
-LiveChip = LiveChip or {}
-LiveChip.Editors = LiveChip.Editors or {}
+CodingMate = CodingMate or {}
+CodingMate.Editors = CodingMate.Editors or {}
 
 local E2 = {}
-LiveChip.Editors.e2 = E2
+CodingMate.Editors.e2 = E2
 
 local function frame()
 	local f = wire_expression2_editor

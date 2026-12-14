@@ -1,11 +1,11 @@
 -- Command registry plus the `status` command.
-LiveChip = LiveChip or {}
-LiveChip.Commands = LiveChip.Commands or {}
-LiveChip.Editors = LiveChip.Editors or {}
+CodingMate = CodingMate or {}
+CodingMate.Commands = CodingMate.Commands or {}
+CodingMate.Editors = CodingMate.Editors or {}
 
 --- Register a command handler. fn(args, reply); reply(ok, resultOrError) may be called later.
-function LiveChip.RegisterCommand(name, fn)
-	LiveChip.Commands[name] = fn
+function CodingMate.RegisterCommand(name, fn)
+	CodingMate.Commands[name] = fn
 end
 
 local function sfMode()
@@ -14,7 +14,7 @@ local function sfMode()
 end
 
 --- What the heartbeat and `status` report about this game.
-function LiveChip.EnvInfo()
+function CodingMate.EnvInfo()
 	local ply = LocalPlayer()
 	local hasSF = SF ~= nil and SF.Editor ~= nil
 	return {
@@ -24,16 +24,16 @@ function LiveChip.EnvInfo()
 		e2 = E2Lib ~= nil and isfunction(openE2Editor),
 		starfall = hasSF,
 		sfMode = hasSF and sfMode() or nil,
-		unread = LiveChip.Log and LiveChip.Log.UnreadCount() or 0,
+		unread = CodingMate.Log and CodingMate.Log.UnreadCount() or 0,
 	}
 end
 
-LiveChip.RegisterCommand("status", function(_, reply)
-	local info = LiveChip.EnvInfo()
+CodingMate.RegisterCommand("status", function(_, reply)
+	local info = CodingMate.EnvInfo()
 	info.v = nil
 	info.editors = {}
 	for _, lang in ipairs({ "e2", "starfall" }) do
-		local ed = LiveChip.Editors[lang]
+		local ed = CodingMate.Editors[lang]
 		local usable = ed and ed.IsAvailable()
 		info.editors[lang] = {
 			open = usable and ed.IsOpen() or false,

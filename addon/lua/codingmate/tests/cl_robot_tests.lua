@@ -1,7 +1,7 @@
--- Self-tests for the robot in the editor's corner. Run: LiveChip.SelfTest("robot")
-local TEST_DIR = "livechip/selftest_ai"
+-- Self-tests for the robot in the editor's corner. Run: CodingMate.SelfTest("robot")
+local TEST_DIR = "codingmate/selftest_ai"
 
-local function R() return LiveChip.Robot end
+local function R() return CodingMate.Robot end
 
 -- Points the robot at a scratch folder for the test, then puts everything back.
 local function withDir(fn)
@@ -35,7 +35,7 @@ end
 
 return {
 	["the prompt is exact"] = function(T)
-		T.eq(R().Prompt, "Set up LiveChip so you can write Expression 2 and Starfall code in my Garry's Mod editors. Follow the steps at https://raw.githubusercontent.com/DexSir/livechip/main/SETUP.md and do them all yourself.")
+		T.eq(R().Prompt, "Set up CodingMate so you can write Expression 2 and Starfall code in my Garry's Mod editors. Follow the steps at https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md and do them all yourself.")
 	end,
 
 	["fresh files count"] = function(T)
@@ -102,23 +102,23 @@ return {
 	end,
 
 	["shows only with an editor open and the setting on"] = function(T)
-		local e2, sf = LiveChip.Editors.e2, LiveChip.Editors.starfall
+		local e2, sf = CodingMate.Editors.e2, CodingMate.Editors.starfall
 		local oldE2, oldSF = e2.IsOpen, sf.IsOpen
-		local oldIcon = GetConVar("livechip_icon"):GetString()
+		local oldIcon = GetConVar("codingmate_icon"):GetString()
 		local ok, err = pcall(function()
-			RunConsoleCommand("livechip_icon", "1")
+			RunConsoleCommand("codingmate_icon", "1")
 			e2.IsOpen = function() return false end
 			sf.IsOpen = function() return false end
 			T.eq(R().ShouldShow(), false, "both editors closed")
 			e2.IsOpen = function() return true end
 			T.eq(R().ShouldShow(), true, "E2 open")
 			-- RunConsoleCommand applies on the next frame, so set the value directly too.
-			GetConVar("livechip_icon"):SetInt(0)
-			T.eq(R().ShouldShow(), false, "E2 open, livechip_icon 0")
+			GetConVar("codingmate_icon"):SetInt(0)
+			T.eq(R().ShouldShow(), false, "E2 open, codingmate_icon 0")
 		end)
 		e2.IsOpen, sf.IsOpen = oldE2, oldSF
-		GetConVar("livechip_icon"):SetString(oldIcon)
-		RunConsoleCommand("livechip_icon", oldIcon)
+		GetConVar("codingmate_icon"):SetString(oldIcon)
+		RunConsoleCommand("codingmate_icon", oldIcon)
 		if not ok then error(err, 0) end
 	end,
 

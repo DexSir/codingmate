@@ -1,7 +1,7 @@
--- Editor commands, the same for every language adapter in LiveChip.Editors:
+-- Editor commands, the same for every language adapter in CodingMate.Editors:
 -- open_editor, write_code, list_tabs, read_code, apply_edit.
-LiveChip = LiveChip or {}
-local Tabs, Typer = LiveChip.Tabs, LiveChip.Typer
+CodingMate = CodingMate or {}
+local Tabs, Typer = CodingMate.Tabs, CodingMate.Typer
 
 local MISSING = {
 	e2 = "Expression 2 (Wiremod) isn't installed here.",
@@ -9,7 +9,7 @@ local MISSING = {
 }
 
 local function editorFor(lang)
-	local ed = LiveChip.Editors[lang]
+	local ed = CodingMate.Editors[lang]
 	if not ed then return nil, "Unknown language: " .. tostring(lang) .. ' (use "e2" or "starfall").' end
 	if not ed.IsAvailable() then return nil, MISSING[lang] end
 	return ed
@@ -36,9 +36,9 @@ local function panelFor(ed, tab)
 	return p
 end
 
-LiveChip.Editing = LiveChip.Editing or {}
-LiveChip.Editing.editorFor = editorFor
-LiveChip.Editing.panelFor = panelFor
+CodingMate.Editing = CodingMate.Editing or {}
+CodingMate.Editing.editorFor = editorFor
+CodingMate.Editing.panelFor = panelFor
 
 -- After typing: refresh the editor, compile-check, tell the log, reply.
 -- It runs from the typer's callback, where an error would be swallowed and the command
@@ -51,7 +51,7 @@ local function finishWrite(lang, ed, panel, info, reply, expected)
 		local code = ed.GetCode(panel)
 		local compile = ed.Validate(code)
 		local title = ed.Title(panel)
-		hook.Run("LiveChip_Compiled", lang, title, compile)
+		hook.Run("CodingMate_Compiled", lang, title, compile)
 		local notes = info.notes or {}
 		if expected and code ~= expected then
 			notes[#notes + 1] = "The tab's text changed while typing (were keys pressed in it?), so it isn't exactly the code that was sent. read_code shows what's there now."
@@ -64,22 +64,22 @@ local function finishWrite(lang, ed, panel, info, reply, expected)
 			notes = notes,
 		})
 	end)
-	if not ran then reply(false, "The code is in the tab, but LiveChip hit an error after typing: " .. tostring(err)) end
+	if not ran then reply(false, "The code is in the tab, but CodingMate hit an error after typing: " .. tostring(err)) end
 end
-LiveChip.Editing.finishWrite = finishWrite
+CodingMate.Editing.finishWrite = finishWrite
 
 local function lines(code)
 	return string.Explode("\n", code)
 end
 
-LiveChip.RegisterCommand("open_editor", function(args, reply)
+CodingMate.RegisterCommand("open_editor", function(args, reply)
 	local ed, err = editorFor(args.lang)
 	if not ed then return reply(false, err) end
 	ed.Open()
 	reply(true, { lang = args.lang, opened = true })
 end)
 
-LiveChip.RegisterCommand("write_code", function(args, reply)
+CodingMate.RegisterCommand("write_code", function(args, reply)
 	local ed, err = editorFor(args.lang)
 	if not ed then return reply(false, err) end
 	if not isstring(args.code) then return reply(false, "write_code needs code.") end
@@ -92,7 +92,7 @@ LiveChip.RegisterCommand("write_code", function(args, reply)
 		end)
 end)
 
-LiveChip.RegisterCommand("list_tabs", function(args, reply)
+CodingMate.RegisterCommand("list_tabs", function(args, reply)
 	local ed, err = editorFor(args.lang)
 	if not ed then return reply(false, err) end
 	local out = {}
@@ -103,7 +103,7 @@ LiveChip.RegisterCommand("list_tabs", function(args, reply)
 	reply(true, { tabs = out })
 end)
 
-LiveChip.RegisterCommand("read_code", function(args, reply)
+CodingMate.RegisterCommand("read_code", function(args, reply)
 	local ed, err = editorFor(args.lang)
 	if not ed then return reply(false, err) end
 	local panel, perr = panelFor(ed, args.tab)
@@ -111,7 +111,7 @@ LiveChip.RegisterCommand("read_code", function(args, reply)
 	reply(true, { tab = Tabs.IdFor(panel, false), title = ed.Title(panel), code = ed.GetCode(panel) })
 end)
 
-LiveChip.RegisterCommand("apply_edit", function(args, reply)
+CodingMate.RegisterCommand("apply_edit", function(args, reply)
 	local ed, err = editorFor(args.lang)
 	if not ed then return reply(false, err) end
 	if args.tab == nil then return reply(false, "apply_edit needs a tab id.") end

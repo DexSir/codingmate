@@ -1,5 +1,5 @@
--- Self-tests for the client file bridge. Run: LiveChip.SelfTest("bridge")
-local DIR = "livechip_test"
+-- Self-tests for the client file bridge. Run: CodingMate.SelfTest("bridge")
+local DIR = "codingmate_test"
 
 local function wipe()
 	for _, sub in ipairs({ "inbox", "outbox" }) do
@@ -12,7 +12,7 @@ end
 
 local function fresh(commands)
 	wipe()
-	local b = LiveChip.Bridge.New(DIR, commands)
+	local b = CodingMate.Bridge.New(DIR, commands)
 	b:Ensure()
 	return b
 end
@@ -74,7 +74,7 @@ return {
 			Validate = function() error("validator broke") end,
 		}
 		local panel = vgui.Create("DPanel")
-		local ran = pcall(LiveChip.Editing.finishWrite, "e2", ed, panel, {}, function(ok, payload) got = { ok = ok, payload = payload } end)
+		local ran = pcall(CodingMate.Editing.finishWrite, "e2", ed, panel, {}, function(ok, payload) got = { ok = ok, payload = payload } end)
 		panel:Remove()
 		T.ok(ran, "finishWrite didn't throw")
 		T.eq(got and got.ok, false, "replied with an error")
@@ -90,7 +90,7 @@ return {
 				Validate = function() return { ok = true, errors = {} } end,
 			}
 			local panel = vgui.Create("DPanel")
-			pcall(LiveChip.Editing.finishWrite, "e2", ed, panel, { notes = {} }, function(ok, payload) got = payload end, expected)
+			pcall(CodingMate.Editing.finishWrite, "e2", ed, panel, { notes = {} }, function(ok, payload) got = payload end, expected)
 			panel:Remove()
 			return table.concat(got and got.notes or {}, " | ")
 		end

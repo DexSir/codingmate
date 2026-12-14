@@ -1,12 +1,12 @@
 -- The error/output log Claude reads with get_logs, and everything that feeds it:
 -- compile results, E2 runtime errors (from the server), Starfall errors, E2/Starfall prints.
-LiveChip = LiveChip or {}
+CodingMate = CodingMate or {}
 
 local MAX_ENTRIES = 200
 local MAX_MESSAGE = 1024
 
 local LogClass = {}
-LiveChip.LogClass = LogClass
+CodingMate.LogClass = LogClass
 
 --- A log. `path` (relative to data/) persists it at most once a second; nil keeps it in memory.
 function LogClass.New(path)
@@ -118,19 +118,19 @@ end
 
 -- The live log --------------------------------------------------------------
 
-file.CreateDir("livechip")
-LiveChip.Log = LiveChip.Log or LogClass.New("livechip/log.json")
-if not LiveChip.LogLoaded then
-	LiveChip.Log.Load()
-	LiveChip.LogLoaded = true
+file.CreateDir("codingmate")
+CodingMate.Log = CodingMate.Log or LogClass.New("codingmate/log.json")
+if not CodingMate.LogLoaded then
+	CodingMate.Log.Load()
+	CodingMate.LogLoaded = true
 end
-timer.Create("LiveChip_LogSave", 1, 0, function() LiveChip.Log.Save() end)
+timer.Create("CodingMate_LogSave", 1, 0, function() CodingMate.Log.Save() end)
 
-local function add(e) LiveChip.Log.Add(e) end
+local function add(e) CodingMate.Log.Add(e) end
 
 -- Compile results of Claude's own writes: Claude already has them in the tool result,
 -- so they go in as read (no "tell Claude" note for them).
-hook.Add("LiveChip_Compiled", "LiveChip_Log", function(lang, title, compile)
+hook.Add("CodingMate_Compiled", "CodingMate_Log", function(lang, title, compile)
 	if not compile or compile.ok then return end
 	for _, err in ipairs(compile.errors or {}) do
 		add({ kind = lang, source = "compile", chipName = title, message = err.message, line = err.line, col = err.col, read = true })
@@ -138,7 +138,7 @@ hook.Add("LiveChip_Compiled", "LiveChip_Log", function(lang, title, compile)
 end)
 
 -- E2 runtime errors, sent by the server to this chip's owner only (sv_capture.lua).
-net.Receive("livechip_log", function()
+net.Receive("codingmate_log", function()
 	local kind, source = net.ReadString(), net.ReadString()
 	local chip, chipName = net.ReadUInt(16), net.ReadString()
 	local message, count = net.ReadString(), net.ReadUInt(16)
@@ -147,7 +147,7 @@ end)
 
 -- Starfall errors: this hook sees the owner's own client errors, and the server sends the
 -- owner every other error of their chips exactly once.
-hook.Add("StarfallError", "LiveChip_Log", function(chip, owner, client, mainfile, message, traceback)
+hook.Add("StarfallError", "CodingMate_Log", function(chip, owner, client, mainfile, message, traceback)
 	if owner ~= LocalPlayer() or not IsValid(chip) then return end
 	local msg = tostring(message or "")
 	if IsValid(client) and client:IsPlayer() and client ~= LocalPlayer() then
@@ -170,7 +170,7 @@ local function withReplay(queues, fn)
 	end
 	local ok, err = pcall(fn)
 	for name, f in pairs(saved) do net[name] = f end
-	if not ok then ErrorNoHalt("[LiveChip] print receiver: " .. tostring(err) .. "\n") end
+	if not ok then ErrorNoHalt("[CodingMate] print receiver: " .. tostring(err) .. "\n") end
 end
 
 local function joinPrint(parts)
@@ -183,20 +183,20 @@ end
 
 local function wrapE2Print()
 	local orig = net.Receivers["wire_expression2_print"]
-	if not orig or orig == LiveChip.E2PrintWrapper then return end
+	if not orig or orig == CodingMate.E2PrintWrapper then return end
 	local function wrapper(len, ply)
 		local s = net.ReadString()
 		if s ~= "" then add({ kind = "e2", source = "print", message = s }) end
 		withReplay({ ReadString = { s } }, function() orig(len, ply) end)
 	end
-	LiveChip.E2PrintWrapper = wrapper
+	CodingMate.E2PrintWrapper = wrapper
 	net.Receivers["wire_expression2_print"] = wrapper
 end
 
 --- Is a starfall_print message output of a chip, rather than a Starfall server notice
 --- (for example another player's chip killed for CPU) or printHud text from a HUD chip
 --- (which may be someone else's)? Only chip output belongs in the player's log.
-function LiveChip.SFPrintIsChipOutput(console, parts)
+function CodingMate.SFPrintIsChipOutput(console, parts)
 	local first, second = parts[1], parts[2]
 	if console and #parts == 1 and isstring(first) and string.StartWith(first, "[Starfall] ") then return false end
 	if istable(first) and first.r == 5 and first.g == 125 and first.b == 222 and second == "[SF] " then return false end
@@ -205,26 +205,26 @@ end
 
 local function wrapSFPrint()
 	local orig = net.Receivers["starfall_print"]
-	if not orig or orig == LiveChip.SFPrintWrapper then return end
+	if not orig or orig == CodingMate.SFPrintWrapper then return end
 	local function wrapper(len, ply)
 		local console = net.ReadBool()
 		local n = net.ReadUInt(32)
 		local parts = {}
 		for i = 1, n do parts[i] = net.ReadType() end
 		local text = joinPrint(parts)
-		if text ~= "" and LiveChip.SFPrintIsChipOutput(console, parts) then
+		if text ~= "" and CodingMate.SFPrintIsChipOutput(console, parts) then
 			add({ kind = "starfall", source = "print", message = text })
 		end
 		withReplay({ ReadBool = { console }, ReadUInt = { n }, ReadType = table.Copy(parts) }, function() orig(len, ply) end)
 	end
-	LiveChip.SFPrintWrapper = wrapper
+	CodingMate.SFPrintWrapper = wrapper
 	net.Receivers["starfall_print"] = wrapper
 end
 
 -- Compile errors when the player uploads broken E2 code with the tool (E2 refuses the
 -- upload and only shows a notice, so nothing would reach the log otherwise).
 local function wrapE2Upload()
-	if not (WireLib and WireLib.Expression2Upload) or WireLib.Expression2Upload == LiveChip.E2UploadWrapper then return end
+	if not (WireLib and WireLib.Expression2Upload) or WireLib.Expression2Upload == CodingMate.E2UploadWrapper then return end
 	local orig = WireLib.Expression2Upload
 	local function wrapper(targetEntID, code, filepath, ...)
 		pcall(function()
@@ -233,32 +233,32 @@ local function wrapE2Upload()
 			if not src and wire_expression2_editor then src = wire_expression2_editor:GetCode() end
 			local target = isentity(targetEntID) and targetEntID or (targetEntID and Entity(targetEntID))
 			if not isstring(src) or not E2Lib then return end
-			local result = LiveChip.Editors.e2.Validate(src)
+			local result = CodingMate.Editors.e2.Validate(src)
 			if result.ok then return end
 			local first = result.errors[1]
 			if first and string.find(first.message, "Loading extensions", 1, true) then return end
 			for _, err in ipairs(result.errors) do
 				add({ kind = "e2", source = "compile", chip = IsValid(target) and target:EntIndex() or nil,
-					chipName = IsValid(target) and LiveChip.Chips.Name(target) or nil, message = err.message, line = err.line, col = err.col })
+					chipName = IsValid(target) and CodingMate.Chips.Name(target) or nil, message = err.message, line = err.line, col = err.col })
 			end
 		end)
 		return orig(targetEntID, code, filepath, ...)
 	end
-	LiveChip.E2UploadWrapper = wrapper
+	CodingMate.E2UploadWrapper = wrapper
 	WireLib.Expression2Upload = wrapper
 end
 
 -- Explicit validation in either editor (the player clicked the validation bar): log its
 -- compile errors. Automatic validation while typing is not logged.
 local function wrapValidate(frame, lang)
-	if not IsValid(frame) or frame.LiveChipValidate then return end
+	if not IsValid(frame) or frame.CodingMateValidate then return end
 	local orig = frame.Validate
-	frame.LiveChipValidate = true
+	frame.CodingMateValidate = true
 	frame.Validate = function(f, gotoerror, ...)
 		local r = orig(f, gotoerror, ...)
-		if gotoerror and not LiveChip.Typer.IsRunning() then
+		if gotoerror and not CodingMate.Typer.IsRunning() then
 			pcall(function()
-				local ed = LiveChip.Editors[lang]
+				local ed = CodingMate.Editors[lang]
 				local panel = ed.ActiveTab()
 				if not panel then return end
 				local result = ed.Validate(ed.GetCode(panel))
@@ -271,14 +271,14 @@ local function wrapValidate(frame, lang)
 	end
 end
 
-hook.Add("WireEditorOpen", "LiveChip_Log", function(frame)
+hook.Add("WireEditorOpen", "CodingMate_Log", function(frame)
 	if frame == wire_expression2_editor then wrapValidate(frame, "e2") end
 end)
-hook.Add("StarfallEditorOpen", "LiveChip_Log", function()
+hook.Add("StarfallEditorOpen", "CodingMate_Log", function()
 	if SF and SF.Editor then wrapValidate(SF.Editor.editor, "starfall") end
 end)
 
-function LiveChip.InstallCapture()
+function CodingMate.InstallCapture()
 	wrapE2Print()
 	wrapSFPrint()
 	wrapE2Upload()
@@ -286,20 +286,20 @@ function LiveChip.InstallCapture()
 	if SF and SF.Editor and SF.Editor.editor then wrapValidate(SF.Editor.editor, "starfall") end
 end
 -- Wiremod and Starfall may register their receivers after us, and can re-register them.
-timer.Create("LiveChip_Capture", 5, 0, LiveChip.InstallCapture)
-hook.Add("InitPostEntity", "LiveChip_Capture", LiveChip.InstallCapture)
-LiveChip.InstallCapture()
+timer.Create("CodingMate_Capture", 5, 0, CodingMate.InstallCapture)
+hook.Add("InitPostEntity", "CodingMate_Capture", CodingMate.InstallCapture)
+CodingMate.InstallCapture()
 
 -- Commands -------------------------------------------------------------------
 
-LiveChip.RegisterCommand("get_logs", function(args, reply)
-	local entries, more = LiveChip.Log.Query({
+CodingMate.RegisterCommand("get_logs", function(args, reply)
+	local entries, more = CodingMate.Log.Query({
 		since = args.since, chip = args.chip, unreadOnly = args.unreadOnly == true,
 		errorsOnly = args.errorsOnly == true, limit = tonumber(args.limit) or 50,
 	})
 	reply(true, { entries = entries, more = more })
 end)
 
-LiveChip.RegisterCommand("clear_logs", function(args, reply)
-	reply(true, { cleared = LiveChip.Log.Clear() })
+CodingMate.RegisterCommand("clear_logs", function(args, reply)
+	reply(true, { cleared = CodingMate.Log.Clear() })
 end)

@@ -1,5 +1,5 @@
--- Self-tests for the log. Run: LiveChip.SelfTest("log")
-local function fresh() return LiveChip.LogClass.New(nil) end -- nil path: no file
+-- Self-tests for the log. Run: CodingMate.SelfTest("log")
+local function fresh() return CodingMate.LogClass.New(nil) end -- nil path: no file
 
 local function entry(chip, msg, source)
 	return { kind = "e2", source = source or "runtime", chip = chip, chipName = "c" .. tostring(chip), message = msg }
@@ -7,7 +7,7 @@ end
 
 return {
 	["Starfall server notices and printHud text aren't the player's chip prints"] = function(T)
-		local own = LiveChip.SFPrintIsChipOutput
+		local own = CodingMate.SFPrintIsChipOutput
 		T.eq(own(true, { "[Starfall] CPU usage exceeded! (900us, 110%) by Bob (STEAM_0:1:2)\n" }), false, "server notice")
 		T.eq(own(false, { Color(5, 125, 222), "[SF] ", Color(255, 255, 255), "hi from a HUD" }), false, "printHud")
 		T.eq(own(false, { Color(151, 211, 255), "hello" }), true, "print")
@@ -16,11 +16,11 @@ return {
 	end,
 
 	["entries loaded after a restart drop their old chip numbers"] = function(T)
-		local path = "livechip/selftest_log.json"
-		local a = LiveChip.LogClass.New(path)
+		local path = "codingmate/selftest_log.json"
+		local a = CodingMate.LogClass.New(path)
 		a.Add(entry(5, "boom"))
 		a.Save()
-		local b = LiveChip.LogClass.New(path)
+		local b = CodingMate.LogClass.New(path)
 		b.Load()
 		local got = b.Query({})
 		file.Delete(path)
@@ -182,13 +182,13 @@ return {
 		T.eq(log.UnreadCount(), 2)
 	end,
 
-	["LiveChip_Compiled with errors adds compile entries with the line"] = function(T)
-		local live = LiveChip.Log
+	["CodingMate_Compiled with errors adds compile entries with the line"] = function(T)
+		local live = CodingMate.Log
 		local log = fresh()
-		LiveChip.Log = log
-		local ok, err = pcall(hook.Run, "LiveChip_Compiled", "e2", "lc-test", { ok = false, errors = { { message = "Undefined variable", line = 4, col = 2 } } })
-		hook.Run("LiveChip_Compiled", "e2", "lc-test", { ok = true, errors = {} })
-		LiveChip.Log = live
+		CodingMate.Log = log
+		local ok, err = pcall(hook.Run, "CodingMate_Compiled", "e2", "lc-test", { ok = false, errors = { { message = "Undefined variable", line = 4, col = 2 } } })
+		hook.Run("CodingMate_Compiled", "e2", "lc-test", { ok = true, errors = {} })
+		CodingMate.Log = live
 		T.ok(ok, tostring(err))
 		local all = log.Query({})
 		T.eq(#all, 1)

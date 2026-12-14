@@ -1,11 +1,11 @@
 -- Adapter for StarfallEx's editor (frame: SF.Editor.editor, one content panel per tab).
 -- Tabs made with the "wire" text editor can be typed into; "monaco" tabs (a web page)
 -- get the code pasted in at once.
-LiveChip = LiveChip or {}
-LiveChip.Editors = LiveChip.Editors or {}
+CodingMate = CodingMate or {}
+CodingMate.Editors = CodingMate.Editors or {}
 
 local SFA = {}
-LiveChip.Editors.starfall = SFA
+CodingMate.Editors.starfall = SFA
 
 local WIRE_CONTROL = "TabHandler_wire"
 
@@ -69,7 +69,7 @@ function SFA.NewTab(name)
 	f:OpenCode(nil, "", nil, true)
 	local panel = activePanel()
 	if name and name ~= "" then
-		panel.LiveChipName = name
+		panel.CodingMateName = name
 		f:UpdateTabText(itemFor(panel).Tab, name)
 	end
 	return panel
@@ -115,7 +115,7 @@ function SFA.AfterWrite(panel)
 	if not f or not it then return end
 	f:UpdateTabText(it.Tab)
 	local t = SFA.Title(panel)
-	if panel.LiveChipName and (t == "Generic" or t == "") then f:UpdateTabText(it.Tab, panel.LiveChipName) end
+	if panel.CodingMateName and (t == "Generic" or t == "") then f:UpdateTabText(it.Tab, panel.CodingMateName) end
 	if activePanel() == panel then f:Validate() end
 end
 

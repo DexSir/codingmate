@@ -1,6 +1,6 @@
--- In-game self-test runner. LiveChip.SelfTest(filter) runs every livechip/tests/cl_*.lua
+-- In-game self-test runner. CodingMate.SelfTest(filter) runs every codingmate/tests/cl_*.lua
 -- whose file name contains `filter`. Each test file returns { ["name"] = function(T) ... end }.
-LiveChip = LiveChip or {}
+CodingMate = CodingMate or {}
 
 local function deepEq(a, b)
 	if a == b then return true end
@@ -16,19 +16,19 @@ local function show(v)
 	return tostring(v)
 end
 
-function LiveChip.SelfTest(filter)
+function CodingMate.SelfTest(filter)
 	local res = { passed = 0, failed = 0, failures = {} }
 	-- "LUA" only lists files known when the map loaded; "lsv" also lists newer ones in singleplayer.
 	local seen, files = {}, {}
 	for _, where in ipairs({ "LUA", "lsv" }) do
-		for _, f in ipairs(file.Find("livechip/tests/cl_*.lua", where)) do
+		for _, f in ipairs(file.Find("codingmate/tests/cl_*.lua", where)) do
 			if not seen[f] then seen[f] = true files[#files + 1] = f end
 		end
 	end
 	table.sort(files)
 	for _, f in ipairs(files) do
 		if not filter or string.find(f, filter, 1, true) then
-			local loaded, tests = pcall(include, "livechip/tests/" .. f)
+			local loaded, tests = pcall(include, "codingmate/tests/" .. f)
 			if not loaded or type(tests) ~= "table" then
 				res.failed = res.failed + 1
 				res.failures[#res.failures + 1] = f .. ": failed to load: " .. tostring(tests)

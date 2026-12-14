@@ -1,16 +1,16 @@
 -- The little robot that peeks up from the bottom-right corner while the E2 or Starfall
 -- editor is open. Asleep: no AI app is connected; click it for the setup prompt.
--- Awake (green antenna): an AI app runs LiveChip's MCP server. Typing: the AI is writing.
--- An AI app is "connected" while its server keeps data/livechip/ai/<pid>.json fresh.
--- Turn it off with livechip_icon 0.
-LiveChip = LiveChip or {}
-LiveChip.Robot = LiveChip.Robot or {}
-local Robot = LiveChip.Robot
+-- Awake (green antenna): an AI app runs CodingMate's MCP server. Typing: the AI is writing.
+-- An AI app is "connected" while its server keeps data/codingmate/ai/<pid>.json fresh.
+-- Turn it off with codingmate_icon 0.
+CodingMate = CodingMate or {}
+CodingMate.Robot = CodingMate.Robot or {}
+local Robot = CodingMate.Robot
 
-local cvIcon = CreateClientConVar("livechip_icon", "1", true, false, "LiveChip: show the robot in the editor's corner")
+local cvIcon = CreateClientConVar("codingmate_icon", "1", true, false, "CodingMate: show the robot in the editor's corner")
 
-Robot.Prompt = "Set up LiveChip so you can write Expression 2 and Starfall code in my Garry's Mod editors. Follow the steps at https://raw.githubusercontent.com/DexSir/livechip/main/SETUP.md and do them all yourself."
-Robot.dir = Robot.dir or "livechip/ai"
+Robot.Prompt = "Set up CodingMate so you can write Expression 2 and Starfall code in my Garry's Mod editors. Follow the steps at https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md and do them all yourself."
+Robot.dir = Robot.dir or "codingmate/ai"
 
 -- The server rewrites its file every 2 s; three missed writes means it's gone.
 local FRESH_MS = 6000
@@ -66,7 +66,7 @@ end
 
 function Robot.ShouldShow()
 	if not cvIcon:GetBool() then return false end
-	local eds = LiveChip.Editors or {}
+	local eds = CodingMate.Editors or {}
 	local function open(ed) return ed ~= nil and isfunction(ed.IsOpen) and ed.IsOpen() end
 	return open(eds.e2) or open(eds.starfall)
 end
@@ -79,9 +79,9 @@ end
 
 --- Is the AI writing into an editor right now?
 function Robot.IsTyping()
-	local typer = LiveChip.Typer
+	local typer = CodingMate.Typer
 	if typer and isfunction(typer.IsRunning) and typer.IsRunning() then return true end
-	return LiveChip.Live ~= nil and LiveChip.Live.busy == true
+	return CodingMate.Live ~= nil and CodingMate.Live.busy == true
 end
 
 ----------------------------------------------------------------------------------------
@@ -105,11 +105,11 @@ local C = {
 	faint = Color(142, 142, 147), codeBg = Color(22, 23, 26), codeEdge = Color(48, 49, 54), code = Color(215, 215, 219),
 }
 
-surface.CreateFont("LiveChipCardTitle", { font = "Roboto", size = 15, weight = 700, extended = true })
-surface.CreateFont("LiveChipCardText", { font = "Roboto", size = 13, weight = 500, extended = true })
-surface.CreateFont("LiveChipCardSmall", { font = "Roboto", size = 12, weight = 500, extended = true })
-surface.CreateFont("LiveChipCardCode", { font = "Consolas", size = 13, weight = 500, extended = true })
-surface.CreateFont("LiveChipRobotZ", { font = "Roboto", size = 11, weight = 800 })
+surface.CreateFont("CodingMateCardTitle", { font = "Roboto", size = 15, weight = 700, extended = true })
+surface.CreateFont("CodingMateCardText", { font = "Roboto", size = 13, weight = 500, extended = true })
+surface.CreateFont("CodingMateCardSmall", { font = "Roboto", size = 12, weight = 500, extended = true })
+surface.CreateFont("CodingMateCardCode", { font = "Consolas", size = 13, weight = 500, extended = true })
+surface.CreateFont("CodingMateRobotZ", { font = "Roboto", size = 11, weight = 800 })
 
 --- Splits text into lines no wider than `width` px; words longer than a line (the URL) are cut.
 local function wrapLines(text, font, width)
@@ -140,7 +140,7 @@ end
 -- A block of wrapped text, optionally in a dark code box or after a status dot.
 local TEXT = {}
 function TEXT:Init()
-	self.text, self.font, self.color = "", "LiveChipCardText", C.text
+	self.text, self.font, self.color = "", "CodingMateCardText", C.text
 	self.pad, self.indent, self.lines, self.lineH = 0, 0, {}, 15
 	self:SetMouseInputEnabled(false)
 end
@@ -171,11 +171,11 @@ function TEXT:Paint(w, h)
 		draw.SimpleText(line, self.font, self.pad + self.indent, self.pad + (i - 1) * self.lineH, self.color)
 	end
 end
-vgui.Register("LiveChipText", TEXT, "Panel")
+vgui.Register("CodingMateText", TEXT, "Panel")
 
 local function makeButton(parent, text, primary)
 	local b = vgui.Create("DButton", parent)
-	b:SetFont("LiveChipCardSmall")
+	b:SetFont("CodingMateCardSmall")
 	b:SetText(text)
 	b:SetTextColor(primary and color_white or C.blue)
 	b.primary = primary
@@ -183,7 +183,7 @@ local function makeButton(parent, text, primary)
 		if s.primary then draw.RoundedBox(5, 0, 0, w, h, s:IsHovered() and Color(64, 156, 255) or C.blue) end
 	end
 	b.FitText = function(s)
-		surface.SetFont("LiveChipCardSmall")
+		surface.SetFont("CodingMateCardSmall")
 		local tw = surface.GetTextSize(s:GetText())
 		s:SetSize(tw + (s.primary and 24 or 2), 22)
 		if not s.primary then s:SetContentAlignment(4) end
@@ -195,7 +195,7 @@ end
 -- A row: wrapped small text on the left, a Copy button on the right.
 local ROW = {}
 function ROW:Init()
-	self.note = vgui.Create("LiveChipText", self):Setup("LiveChipCardSmall", C.faint)
+	self.note = vgui.Create("CodingMateText", self):Setup("CodingMateCardSmall", C.faint)
 	self.button = makeButton(self, "Copy", true)
 	self.button.DoClick = function() Robot.CopyPrompt() end
 end
@@ -208,7 +208,7 @@ function ROW:Fit()
 	self.note:SetPos(0, math.floor((h - self.note:GetTall()) / 2))
 	self.button:SetPos(self:GetWide() - bw, math.floor((h - self.button:GetTall()) / 2))
 end
-vgui.Register("LiveChipCopyRow", ROW, "Panel")
+vgui.Register("CodingMateCopyRow", ROW, "Panel")
 
 --- Keeps keyboard focus where it was (the editor) after a popup appears.
 local function popupWithoutKeyboard(panel)
@@ -251,14 +251,14 @@ local function buildCard(kind, apps)
 	end
 
 	local asleep = kind == "asleep"
-	card.Title = vgui.Create("LiveChipText", card):Setup("LiveChipCardTitle", C.text, { dot = asleep and C.faint or C.green })
+	card.Title = vgui.Create("CodingMateText", card):Setup("CodingMateCardTitle", C.text, { dot = asleep and C.faint or C.green })
 	card.Title:SetText(asleep and "No AI connected" or Robot.Tooltip(apps))
-	card.Line = vgui.Create("LiveChipText", card):Setup("LiveChipCardText", C.dim)
+	card.Line = vgui.Create("CodingMateText", card):Setup("CodingMateCardText", C.dim)
 	card.Line:SetText(asleep and "Paste this into your AI app (one that can run commands, like Claude Code or Cursor) and send it."
 		or "Ask it for a chip, like: write an E2 that…")
-	card.PromptBox = vgui.Create("LiveChipText", card):Setup("LiveChipCardCode", C.code, { box = true })
+	card.PromptBox = vgui.Create("CodingMateText", card):Setup("CodingMateCardCode", C.code, { box = true })
 	card.PromptBox:SetText(Robot.Prompt)
-	card.Row = vgui.Create("LiveChipCopyRow", card)
+	card.Row = vgui.Create("CodingMateCopyRow", card)
 	card.Row.note:SetText(asleep and "The robot wakes up once it's connected." or "")
 	card.CopyButton = card.Row.button
 
@@ -344,7 +344,7 @@ end
 function Robot.CloseCard(giveFocusBack)
 	if IsValid(Robot.card) then Robot.card:Remove() end
 	Robot.card = nil
-	timer.Remove("LiveChipCopied")
+	timer.Remove("CodingMateCopied")
 	Robot.UpdateTooltip()
 	local prev = Robot.focusBefore
 	Robot.focusBefore = nil
@@ -360,7 +360,7 @@ function Robot.CopyPrompt()
 	local card = Robot.Card()
 	if not card then return end
 	card.CopyButton:SetText("Copied")
-	timer.Create("LiveChipCopied", 2, 1, function()
+	timer.Create("CodingMateCopied", 2, 1, function()
 		local c = Robot.Card()
 		if c then c.CopyButton:SetText("Copy") end
 	end)
@@ -409,10 +409,10 @@ local function isOurs(pnl)
 	local card = Robot.Card()
 	return card ~= nil and (pnl == card or card:IsOurChild(pnl))
 end
-hook.Add("VGUIMousePressed", "LiveChipRobotCard", function(pnl)
+hook.Add("VGUIMousePressed", "CodingMateRobotCard", function(pnl)
 	if Robot.Card() and not isOurs(pnl) then Robot.CloseCard() end
 end)
-hook.Add("GUIMousePressed", "LiveChipRobotCard", function()
+hook.Add("GUIMousePressed", "CodingMateRobotCard", function()
 	if Robot.Card() then Robot.CloseCard() end
 end)
 
@@ -446,7 +446,7 @@ function ROBOT:Paint(w, h)
 			surface.DrawLine(x + 2, 19, x + 4, 19)
 			surface.DrawLine(x + 4, 19, x + 6, 17)
 		end
-		draw.SimpleText("z", "LiveChipRobotZ", 24, math.Round(math.sin(t * 2) * 1), C.z)
+		draw.SimpleText("z", "CodingMateRobotZ", 24, math.Round(math.sin(t * 2) * 1), C.z)
 		return
 	end
 	local typing = st == "typing"
@@ -461,12 +461,12 @@ function ROBOT:Paint(w, h)
 	local dx = typing and math.Round(math.sin(t * 5) * 1.3) or 0
 	eyes(C.ink, dx, (t % 4) < 0.15)
 end
-vgui.Register("LiveChipRobot", ROBOT, "Panel")
+vgui.Register("CodingMateRobot", ROBOT, "Panel")
 
 --- The robot's panel, made on first use.
 function Robot.Panel()
 	if IsValid(Robot.panel) then return Robot.panel end
-	local p = vgui.Create("LiveChipRobot")
+	local p = vgui.Create("CodingMateRobot")
 	popupWithoutKeyboard(p)
 	Robot.panel = p
 	Robot.Refresh()
@@ -474,7 +474,7 @@ function Robot.Panel()
 end
 
 -- Show the robot when an editor opens; its own Think hides it again when they close.
-timer.Create("LiveChipRobot", 0.1, 0, function()
+timer.Create("CodingMateRobot", 0.1, 0, function()
 	if not Robot.ShouldShow() then return end
 	local p = Robot.Panel()
 	if not p:IsVisible() then
@@ -485,9 +485,9 @@ end)
 
 -- For the live end-to-end check: who the robot thinks is connected, read fresh from the files.
 -- Typing counts only the typing animation here: this query itself keeps the bridge busy.
-LiveChip.RegisterCommand("robot_state", function(_, reply)
+CodingMate.RegisterCommand("robot_state", function(_, reply)
 	local apps = Robot.Apps(Robot.Fresh(Robot.NowMs()))
-	local typer = LiveChip.Typer
+	local typer = CodingMate.Typer
 	local typing = typer ~= nil and isfunction(typer.IsRunning) and typer.IsRunning() or false
 	local p = Robot.panel
 	reply(true, { state = Robot.State(apps, typing), tooltip = Robot.Tooltip(apps), visible = IsValid(p) and p:IsVisible() or false })

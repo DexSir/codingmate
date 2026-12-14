@@ -1,8 +1,8 @@
-# Copies the LiveChip addon into Garry's Mod (garrysmod/addons/livechip).
+# Copies the CodingMate addon into Garry's Mod (garrysmod/addons/codingmate).
 # Usage: powershell -File scripts/install-addon.ps1 [-GmodDir "...\GarrysMod\garrysmod"]
 param([string]$GmodDir)
 
-if (-not $GmodDir) { $GmodDir = $env:LIVECHIP_GMOD_DIR }
+if (-not $GmodDir) { $GmodDir = $env:CODINGMATE_GMOD_DIR }
 if (-not $GmodDir) {
     $steam = (Get-ItemProperty -Path "HKCU:\Software\Valve\Steam" -Name SteamPath -ErrorAction SilentlyContinue).SteamPath
     $libraries = @()
@@ -22,13 +22,13 @@ if (-not $GmodDir) {
     }
 }
 if (-not $GmodDir -or -not (Test-Path $GmodDir)) {
-    Write-Error "Couldn't find Garry's Mod. Pass -GmodDir '...\GarrysMod\garrysmod' or set LIVECHIP_GMOD_DIR."
+    Write-Error "Couldn't find Garry's Mod. Pass -GmodDir '...\GarrysMod\garrysmod' or set CODINGMATE_GMOD_DIR."
     exit 1
 }
 
 $src = Join-Path $PSScriptRoot "..\addon"
-$dst = Join-Path $GmodDir "addons\livechip"
+$dst = Join-Path $GmodDir "addons\codingmate"
 robocopy $src $dst /MIR /NJH /NJS /NDL /NFL /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Error "robocopy failed with code $LASTEXITCODE"; exit 1 }
-Write-Host "Installed LiveChip addon to $dst"
+Write-Host "Installed CodingMate addon to $dst"
 exit 0

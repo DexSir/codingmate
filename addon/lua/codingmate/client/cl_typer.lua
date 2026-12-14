@@ -4,13 +4,13 @@
 --   UndoMark(), UndoCollapse(mark), GetFrame()
 -- Lines and columns are 1-based; columns count bytes.
 -- Ops: { at = line in the base code, del = lines to remove, ins = { new lines } }, ascending.
-LiveChip = LiveChip or {}
-LiveChip.Typer = LiveChip.Typer or {}
-local Typer = LiveChip.Typer
+CodingMate = CodingMate or {}
+CodingMate.Typer = CodingMate.Typer or {}
+local Typer = CodingMate.Typer
 Typer.Clock = Typer.Clock or SysTime
 
-local cvTyping = CreateClientConVar("livechip_typing", "1", true, false,
-	"LiveChip: animate Claude's typing (0 = put the code in instantly)")
+local cvTyping = CreateClientConVar("codingmate_typing", "1", true, false,
+	"CodingMate: animate Claude's typing (0 = put the code in instantly)")
 
 local INSTANT_NOTE = "The editor was closed or another tab was shown, so the rest was finished instantly."
 local PASTE_NOTE = "This editor can't be typed into, so the code was pasted in at once."
@@ -140,7 +140,7 @@ end
 local function finish(info, err)
 	local r = run
 	run = nil
-	hook.Remove("Think", "LiveChip_Typer")
+	hook.Remove("Think", "CodingMate_Typer")
 	if IsValid(r.button) then r.button:Remove() end
 	if not err then pcall(r.ctrl.UndoCollapse, r.ctrl, r.mark) end
 	r.onDone(info, err)
@@ -211,5 +211,5 @@ function Typer.Start(ctrl, ops, durationMs, onDone)
 		duration = durationMs / 1000,
 	}
 	run.button = addSkipButton(ctrl)
-	hook.Add("Think", "LiveChip_Typer", Typer.Step)
+	hook.Add("Think", "CodingMate_Typer", Typer.Step)
 end
