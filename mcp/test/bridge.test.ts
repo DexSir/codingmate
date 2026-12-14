@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function tempDir(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "livechip-"));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "codingmate-"));
   cleanups.push(() => fs.rmSync(d, { recursive: true, force: true }));
   return d;
 }
@@ -96,7 +96,7 @@ test("heartbeat() returns the body plus its age", () => {
 
 test("NOT_RESPONDING text is exact", () => {
   expect(NOT_RESPONDING).toBe(
-    "GMod isn't responding (closed, loading or paused). Start GMod with the LiveChip addon installed, then try again.",
+    "GMod isn't responding (closed, loading or paused). Start GMod with the CodingMate addon installed, then try again.",
   );
 });
 

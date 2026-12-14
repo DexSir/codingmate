@@ -1,5 +1,5 @@
-# Registers the LiveChip MCP server with Claude Code (user scope), so every new Claude
-# session can use it. Run it from where the LiveChip files will stay: the registration
+# Registers the CodingMate MCP server with Claude Code (user scope), so every new Claude
+# session can use it. Run it from where the CodingMate files will stay: the registration
 # points at this folder's mcp\src\index.ts.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-mcp.ps1
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,7 @@ if (-not (Test-Path $entry)) { throw "Can't find $entry" }
 $nodeVersion = (& node --version) -replace '^v', ''
 $parts = $nodeVersion.Split('.') | ForEach-Object { [int]$_ }
 $okNode = ($parts[0] -ge 24) -or ($parts[0] -eq 23 -and $parts[1] -ge 6) -or ($parts[0] -eq 22 -and $parts[1] -ge 18)
-if (-not $okNode) { throw "LiveChip needs Node 22.18+ or 23.6+ (found $nodeVersion)." }
+if (-not $okNode) { throw "CodingMate needs Node 22.18+ or 23.6+ (found $nodeVersion)." }
 
 if (-not (Test-Path (Join-Path $mcpDir 'node_modules'))) {
     Write-Host 'Installing the MCP server''s packages...'
@@ -34,10 +34,10 @@ if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
 }
 
 # Re-registering replaces an older entry (for example after moving the folder).
-if ((Invoke-Native -Quiet { claude mcp get livechip }) -eq 0) {
-    [void](Invoke-Native -Quiet { claude mcp remove livechip --scope user })
+if ((Invoke-Native -Quiet { claude mcp get codingmate }) -eq 0) {
+    [void](Invoke-Native -Quiet { claude mcp remove codingmate --scope user })
 }
 
-if ((Invoke-Native { claude mcp add livechip --scope user -- node "$entry" }) -ne 0) { throw 'claude mcp add failed.' }
-Write-Host "Registered LiveChip -> node $entry"
+if ((Invoke-Native { claude mcp add codingmate --scope user -- node "$entry" }) -ne 0) { throw 'claude mcp add failed.' }
+Write-Host "Registered CodingMate -> node $entry"
 Write-Host 'Open a NEW Claude session to use it.'

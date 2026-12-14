@@ -6,7 +6,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const transport = new StdioClientTransport({ command: process.execPath, args: [path.join(here, "..", "src", "index.ts")] });
-const client = new Client({ name: "livechip-smoke", version: "0.0.0" });
+const client = new Client({ name: "codingmate-smoke", version: "0.0.0" });
 await client.connect(transport);
 const { tools } = await client.listTools();
 console.log(tools.map((t) => t.name).join(", "));

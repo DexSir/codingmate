@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LiveChip MCP server: lets Claude type Expression 2 / Starfall code live in Garry's Mod.
+// CodingMate MCP server: lets Claude type Expression 2 / Starfall code live in Garry's Mod.
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -16,7 +16,7 @@ function errorBridge(error: string): BridgeLike {
   };
 }
 
-// Setup check for AI apps installing LiveChip: print plain lines and stop, without starting the server.
+// Setup check for AI apps installing CodingMate: print plain lines and stop, without starting the server.
 if (process.argv.includes("--check")) {
   const { ok, lines } = runCheck();
   for (const line of lines) console.log(line);
@@ -24,9 +24,9 @@ if (process.argv.includes("--check")) {
 }
 
 const found = findGmodDir();
-const bridge = "dir" in found ? new Bridge(path.join(found.dir, "data", "livechip")) : errorBridge(found.error);
+const bridge = "dir" in found ? new Bridge(path.join(found.dir, "data", "codingmate")) : errorBridge(found.error);
 
-const server = new McpServer({ name: "livechip", version: "0.1.0" });
+const server = new McpServer({ name: "codingmate", version: "0.1.0" });
 for (const tool of createTools(bridge)) {
   server.registerTool(tool.name, { description: tool.description, inputSchema: tool.inputSchema }, (args: any) =>
     tool.handler(args),
@@ -36,7 +36,7 @@ for (const tool of createTools(bridge)) {
 // Let the game's robot know an AI app is connected, for as long as this server runs.
 let presence: Presence | null = null;
 if ("dir" in found) {
-  const aiDir = path.join(found.dir, "data", "livechip", "ai");
+  const aiDir = path.join(found.dir, "data", "codingmate", "ai");
   sweepStalePresence(aiDir);
   presence = new Presence(aiDir, { client: () => server.server.getClientVersion()?.name });
   presence.start();

@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function tempDir(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "livechip-presence-"));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "codingmate-presence-"));
   cleanups.push(() => fs.rmSync(d, { recursive: true, force: true }));
   return d;
 }
@@ -108,7 +108,7 @@ test("the real server writes its file and removes it on exit", async () => {
   fs.writeFileSync(path.join(gmod, "gameinfo.txt"), "");
   const entry = path.join(import.meta.dirname, "..", "src", "index.ts");
   const child = spawn(process.execPath, [entry], {
-    env: { ...process.env, LIVECHIP_GMOD_DIR: gmod },
+    env: { ...process.env, CODINGMATE_GMOD_DIR: gmod },
     stdio: ["pipe", "pipe", "pipe"],
   });
   const exited = new Promise<void>((r) => child.on("exit", () => r()));
@@ -129,7 +129,7 @@ test("the real server writes its file and removes it on exit", async () => {
   await waitFor(() => replied, 3000);
   child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 
-  const file = path.join(gmod, "data", "livechip", "ai", `${child.pid}.json`);
+  const file = path.join(gmod, "data", "codingmate", "ai", `${child.pid}.json`);
   const named = await waitFor(() => fs.existsSync(file) && readJson(file).app === "Claude Code", 3000);
   expect(named).toBe(true);
 

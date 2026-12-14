@@ -7,7 +7,7 @@ import { createTools } from "../src/tools.ts";
 
 const found = findGmodDir();
 if (!("dir" in found)) throw new Error(found.error);
-const real = new Bridge(path.join(found.dir, "data", "livechip"));
+const real = new Bridge(path.join(found.dir, "data", "codingmate"));
 let held = false;
 const slow: BridgeLike = {
   heartbeat: () => real.heartbeat(),

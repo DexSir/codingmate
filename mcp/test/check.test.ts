@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function tempDir(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "livechip-check-"));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "codingmate-check-"));
   cleanups.push(() => fs.rmSync(d, { recursive: true, force: true }));
   return d;
 }
@@ -31,21 +31,21 @@ test("ready when GMod's folder is found", () => {
   expect(r.lines).toEqual([
     "Node.js 24.1.0: OK",
     "Garry's Mod: found at X/garrysmod",
-    "GMod with LiveChip: not running right now (that's fine during setup)",
-    "LiveChip is ready.",
+    "GMod with CodingMate: not running right now (that's fine during setup)",
+    "CodingMate is ready.",
   ]);
 });
 
 test("running GMod is reported", () => {
   const r = runCheck({ nodeVersion: "24.1.0", findGmod: () => ({ dir: "X/garrysmod" }), heartbeatAgeMs: () => 500 });
-  expect(r.lines[2]).toBe("GMod with LiveChip: running now");
+  expect(r.lines[2]).toBe("GMod with CodingMate: running now");
 });
 
 test("old Node fails with the fix", () => {
   const r = runCheck({ nodeVersion: "20.11.0", findGmod: () => ({ dir: "X/garrysmod" }), heartbeatAgeMs: () => null });
   expect(r.ok).toBe(false);
-  expect(r.lines[0]).toBe("Node.js 20.11.0 is too old: LiveChip needs 22.18 or newer. Install the current LTS version.");
-  expect(r.lines.at(-1)).toBe("LiveChip is not ready: fix the line above.");
+  expect(r.lines[0]).toBe("Node.js 20.11.0 is too old: CodingMate needs 22.18 or newer. Install the current LTS version.");
+  expect(r.lines.at(-1)).toBe("CodingMate is not ready: fix the line above.");
 });
 
 test("missing GMod fails with its error", () => {
@@ -65,15 +65,15 @@ test("the real command", () => {
   const entry = path.join(import.meta.dirname, "..", "src", "index.ts");
 
   const good = spawnSync(process.execPath, [entry, "--check"], {
-    env: { ...process.env, LIVECHIP_GMOD_DIR: gmod },
+    env: { ...process.env, CODINGMATE_GMOD_DIR: gmod },
     encoding: "utf8",
     timeout: 15_000,
   });
   expect(good.status).toBe(0);
-  expect(good.stdout).toContain("LiveChip is ready.");
+  expect(good.stdout).toContain("CodingMate is ready.");
 
   const bad = spawnSync(process.execPath, [entry, "--check"], {
-    env: { ...process.env, LIVECHIP_GMOD_DIR: path.join(gmod, "nope") },
+    env: { ...process.env, CODINGMATE_GMOD_DIR: path.join(gmod, "nope") },
     encoding: "utf8",
     timeout: 15_000,
   });

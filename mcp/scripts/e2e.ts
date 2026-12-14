@@ -64,7 +64,7 @@ async function waitRobot(b: Bridge, ok: (s: any) => boolean, ms: number): Promis
   }
 }
 
-// A real LiveChip server starts like an AI app would start it: the robot wakes up with the
+// A real CodingMate server starts like an AI app would start it: the robot wakes up with the
 // app's name. Closing the server's input (the app quits) puts it back to sleep.
 async function robotScenario(b: Bridge): Promise<string> {
   const before = await must(b, "robot_state", {});
@@ -101,7 +101,7 @@ async function robotRun(b: Bridge, how: "quit" | "kill"): Promise<string> {
     check(awake.ok, `robot not awake as Claude Code within 4 s: ${JSON.stringify(awake.s)}`);
 
     const found = findGmodDir();
-    const leftover = "dir" in found ? path.join(found.dir, "data", "livechip", "ai", `${child.pid}.json`) : "";
+    const leftover = "dir" in found ? path.join(found.dir, "data", "codingmate", "ai", `${child.pid}.json`) : "";
     if (how === "quit") child.stdin.end();
     else child.kill("SIGKILL");
     await Promise.race([exited, sleep(3000)]);
@@ -206,7 +206,7 @@ async function refusedScenario(b: Bridge): Promise<string> {
 }
 
 // LC_SF_FOREIGN_CHIP: a Starfall chip the player owns but whose code someone else uploaded.
-// Starfall's server would silently ignore a push, so LiveChip must refuse it out loud.
+// Starfall's server would silently ignore a push, so CodingMate must refuse it out loud.
 async function foreignScenario(b: Bridge): Promise<string> {
   const id = chipId("LC_SF_FOREIGN_CHIP");
   const w = await must(b, "write_code", { lang: "starfall", code: "--@name lc-test-foreign\n--@server\n", name: "lc-test-foreign", durationMs: 0 }, 15_000);
@@ -218,10 +218,10 @@ async function foreignScenario(b: Bridge): Promise<string> {
 
 export const SF_FIXTURE = [
   "--@name lc-test-sf",
-  "--@author LiveChip",
+  "--@author CodingMate",
   "--@client",
   "",
-  "-- LiveChip e2e fixture ✓ — é",
+  "-- CodingMate e2e fixture ✓ — é",
   "local count = 0",
   "local msg = \"héllo ✓\"",
   "",
@@ -252,7 +252,7 @@ export const SF_FIXTURE = [
 const SF_EDIT_BASE = "--@name lc-test-sf-edit\n--@client\n\nlocal Out = 1\nprint(\"one\")\n";
 
 // The dev harness sets `sf_editor_tab_editor monaco` before this and restores it after:
-// LiveChip itself has no command that changes settings.
+// CodingMate itself has no command that changes settings.
 async function monacoScenario(b: Bridge): Promise<string> {
   const s = await must(b, "status", {});
   check(s.sfMode === "monaco", `set sf_editor_tab_editor to monaco first (it is ${s.sfMode})`);
@@ -271,7 +271,7 @@ export const E2_FIXTURE = [
   "@outputs Out",
   "@persist Count Msg:string",
   "",
-  "# LiveChip e2e fixture ✓ — é",
+  "# CodingMate e2e fixture ✓ — é",
   "if (first()) {",
   "\tCount = 0",
   "\tMsg = \"héllo ✓\"",
@@ -353,7 +353,7 @@ if (isMain) {
     console.log(`FAIL setup: ${found.error}`);
     process.exit(1);
   }
-  const bridge = new Bridge(path.join(found.dir, "data", "livechip"));
+  const bridge = new Bridge(path.join(found.dir, "data", "codingmate"));
   const names = name ? [name] : Object.keys(scenarios);
   let failed = 0;
   for (const n of names) {

@@ -1,5 +1,5 @@
 {
-  "name": "livechip-mcp",
+  "name": "codingmate-mcp",
   "version": "0.1.0",
   "private": true,
   "description": "MCP server that lets Claude type Expression 2 / Starfall code live in Garry's Mod",

@@ -1,5 +1,5 @@
 // Tells the game that an AI app is connected: while this server runs it keeps
-// garrysmod/data/livechip/ai/<pid>.json fresh. The addon's robot reads these files.
+// garrysmod/data/codingmate/ai/<pid>.json fresh. The addon's robot reads these files.
 import fs from "node:fs";
 import path from "node:path";
 

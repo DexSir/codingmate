@@ -1,4 +1,4 @@
-// Talks to the LiveChip GMod addon through files in garrysmod/data/livechip/.
+// Talks to the CodingMate GMod addon through files in garrysmod/data/codingmate/.
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -22,7 +22,7 @@ export interface BridgeLike {
 }
 
 export const NOT_RESPONDING =
-  "GMod isn't responding (closed, loading or paused). Start GMod with the LiveChip addon installed, then try again.";
+  "GMod isn't responding (closed, loading or paused). Start GMod with the CodingMate addon installed, then try again.";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -48,8 +48,8 @@ export class Bridge implements BridgeLike {
   private chain: Promise<unknown> = Promise.resolve();
   private lastBody: Omit<Heartbeat, "ageMs"> | null = null;
 
-  constructor(livechipDataDir: string, opts: { pollMs?: number; staleMs?: number } = {}) {
-    this.dir = livechipDataDir;
+  constructor(codingmateDataDir: string, opts: { pollMs?: number; staleMs?: number } = {}) {
+    this.dir = codingmateDataDir;
     this.pollMs = opts.pollMs ?? 50;
     this.staleMs = opts.staleMs ?? 3000;
   }
@@ -102,7 +102,7 @@ export class Bridge implements BridgeLike {
           body = JSON.parse(fs.readFileSync(resultFile, "utf8"));
         } catch (e) {
           fs.rmSync(resultFile, { force: true });
-          return { ok: false, error: `LiveChip couldn't read GMod's answer (${(e as Error).message}). Try again.` };
+          return { ok: false, error: `CodingMate couldn't read GMod's answer (${(e as Error).message}). Try again.` };
         }
         fs.rmSync(resultFile, { force: true });
         return body?.ok ? { ok: true, result: body.result } : { ok: false, error: String(body?.error ?? "GMod sent an empty answer.") };

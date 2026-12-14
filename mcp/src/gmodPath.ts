@@ -29,7 +29,7 @@ function defaultSteamRoots(platform: string, home: string): string[] {
 }
 
 const NOT_FOUND =
-  "Couldn't find Garry's Mod. Set LIVECHIP_GMOD_DIR to your garrysmod folder " +
+  "Couldn't find Garry's Mod. Set CODINGMATE_GMOD_DIR to your garrysmod folder " +
   "(…/steamapps/common/GarrysMod/garrysmod) in the MCP server's environment.";
 
 /** Reads Steam's install folder from the Windows registry, or null if it can't. */
@@ -65,15 +65,15 @@ export function findGmodDir(deps: GmodPathDeps = {}): GmodDirResult {
   const home = deps.home ?? os.homedir();
   const steamPath = deps.steamPath ?? (platform === "win32" ? readSteamPathFromRegistry : () => null);
 
-  const override = env.LIVECHIP_GMOD_DIR;
+  const override = env.CODINGMATE_GMOD_DIR;
   if (override) {
-    if (!exists(override)) return { error: `LIVECHIP_GMOD_DIR points to ${override}, which doesn't exist.` };
+    if (!exists(override)) return { error: `CODINGMATE_GMOD_DIR points to ${override}, which doesn't exist.` };
     if (exists(path.join(override, "gameinfo.txt"))) return { dir: override };
     // Pointed at the GarrysMod folder above it: use the garrysmod folder inside.
     const inner = path.join(override, "garrysmod");
     if (exists(path.join(inner, "gameinfo.txt"))) return { dir: inner };
     return {
-      error: `LIVECHIP_GMOD_DIR points to ${override}, which isn't a garrysmod folder (it should hold gameinfo.txt, like …/steamapps/common/GarrysMod/garrysmod).`,
+      error: `CODINGMATE_GMOD_DIR points to ${override}, which isn't a garrysmod folder (it should hold gameinfo.txt, like …/steamapps/common/GarrysMod/garrysmod).`,
     };
   }
 

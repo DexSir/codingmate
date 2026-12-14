@@ -27,7 +27,7 @@ const VDF_TWO_LIBS = String.raw`"libraryfolders"
 test("env override wins when it exists", () => {
   expect(
     findGmodDir({
-      env: { LIVECHIP_GMOD_DIR: "D:/gm/garrysmod" },
+      env: { CODINGMATE_GMOD_DIR: "D:/gm/garrysmod" },
       exists: (p) => p === "D:/gm/garrysmod" || p === path.join("D:/gm/garrysmod", "gameinfo.txt"),
       steamPath: () => null,
     }),
@@ -35,7 +35,7 @@ test("env override wins when it exists", () => {
 });
 
 test("env override that doesn't exist is an error, not silently ignored", () => {
-  const r = findGmodDir({ env: { LIVECHIP_GMOD_DIR: "X:/nope" }, exists: () => false, steamPath: () => null });
+  const r = findGmodDir({ env: { CODINGMATE_GMOD_DIR: "X:/nope" }, exists: () => false, steamPath: () => null });
   expect(r).toEqual({ error: expect.stringContaining("X:/nope") });
 });
 
@@ -60,7 +60,7 @@ test("finds GarrysMod in the second library", () => {
 
 test("nothing found gives a how-to-fix error", () => {
   expect(findGmodDir({ env: {}, exists: () => false, steamPath: () => null, readText: () => "" })).toEqual({
-    error: expect.stringContaining("LIVECHIP_GMOD_DIR"),
+    error: expect.stringContaining("CODINGMATE_GMOD_DIR"),
   });
 });
 
@@ -69,7 +69,7 @@ test("env override at the GarrysMod folder above is taken down to garrysmod", ()
   const inner = path.join(root, "garrysmod");
   expect(
     findGmodDir({
-      env: { LIVECHIP_GMOD_DIR: root },
+      env: { CODINGMATE_GMOD_DIR: root },
       exists: (p) => p === root || p === inner || p === path.join(inner, "gameinfo.txt"),
       steamPath: () => null,
     }),
@@ -77,7 +77,7 @@ test("env override at the GarrysMod folder above is taken down to garrysmod", ()
 });
 
 test("env override that isn't a garrysmod folder says so", () => {
-  const r = findGmodDir({ env: { LIVECHIP_GMOD_DIR: "D:/stuff" }, exists: (p) => p === "D:/stuff", steamPath: () => null });
+  const r = findGmodDir({ env: { CODINGMATE_GMOD_DIR: "D:/stuff" }, exists: (p) => p === "D:/stuff", steamPath: () => null });
   expect(r).toEqual({ error: expect.stringContaining("isn't a garrysmod folder") });
 });
 

@@ -1,23 +1,23 @@
-# LiveChip
+# CodingMate
 
 Ask your AI app (Claude, for example) for an Expression 2 or Starfall chip and watch it type
 the code into the in-game editor. Then place the chip yourself. If something breaks, tell it
 "there are errors": it already has the error log.
 
-LiveChip has two parts:
+CodingMate has two parts:
 
 - **The GMod addon** (`addon/`). It drives the E2 and Starfall editors, catches your chips'
   errors and prints, and shows a small "N new errors — tell your AI" note on screen. A small
   robot in the editor's corner shows whether an AI app is connected.
 - **The MCP server** (`mcp/`). Your AI app starts it. It talks to the addon through files in
-  `garrysmod/data/livechip/`, because GMod blocks web requests to your own PC. It needs
+  `garrysmod/data/codingmate/`, because GMod blocks web requests to your own PC. It needs
   no other GMod addon or MCP.
 
 ## What your AI can do with it
 
 | Tool | What it does |
 |---|---|
-| `status` | Is GMod running with LiveChip, which editors are open, how many unread log entries |
+| `status` | Is GMod running with CodingMate, which editors are open, how many unread log entries |
 | `open_editor` | Opens the E2 or Starfall editor |
 | `write_code` | Types new code into a **new** tab (about 1.5–6 s of typing), then compile-checks it |
 | `edit_code` | Changes an existing tab: only the changed lines are retyped |
@@ -36,36 +36,36 @@ commands, like Claude Code (the `claude` command or the Claude desktop app's Cod
 Cursor.
 
 1. **Get the addon.** Until it's on the Steam Workshop: download this repo
-   ([zip](https://github.com/DexSir/livechip/archive/refs/heads/main.zip)) and copy its `addon`
-   folder into `garrysmod/addons`, renamed to `livechip` (so you have
-   `garrysmod/addons/livechip/lua`). Then start a game (singleplayer, or a server that has
-   LiveChip).
+   ([zip](https://github.com/DexSir/codingmate/archive/refs/heads/main.zip)) and copy its `addon`
+   folder into `garrysmod/addons`, renamed to `codingmate` (so you have
+   `garrysmod/addons/codingmate/lua`). Then start a game (singleplayer, or a server that has
+   CodingMate).
 2. **Open the E2 or Starfall editor.** A little robot peeks up from the bottom-right corner
    of the screen. While no AI app is connected it's asleep: click it.
-3. **Press Copy and paste the prompt into your AI app.** The AI downloads LiveChip from this
+3. **Press Copy and paste the prompt into your AI app.** The AI downloads CodingMate from this
    repo, installs it and adds it to its own settings, following [SETUP.md](SETUP.md).
    Then open a new chat in that app: apps only load new tools when a chat starts.
 
 The robot wakes up (green antenna) once an AI app is connected; hover over it to see which.
-Then ask for a chip, like *"write an E2 that …"*. To update LiveChip, paste the prompt again.
+Then ask for a chip, like *"write an E2 that …"*. To update CodingMate, paste the prompt again.
 
 ### If Garry's Mod isn't found
 
 The MCP server looks in your Steam libraries, and in Steam's default folders on macOS and
 Linux (Flatpak and Snap included).
-If GMod lives somewhere else, set `LIVECHIP_GMOD_DIR` to its `garrysmod` folder, for example:
+If GMod lives somewhere else, set `CODINGMATE_GMOD_DIR` to its `garrysmod` folder, for example:
 
 ```powershell
-setx LIVECHIP_GMOD_DIR "D:\Games\GarrysMod\garrysmod"
+setx CODINGMATE_GMOD_DIR "D:\Games\GarrysMod\garrysmod"
 ```
 
 ## In-game settings
 
 | ConVar | Default | |
 |---|---|---|
-| `livechip_typing` | `1` | `0` puts the AI's code in at once, without the typing animation |
-| `livechip_hud` | `1` | `0` hides the "N new errors — tell your AI" note |
-| `livechip_icon` | `1` | `0` hides the robot in the editor's corner |
+| `codingmate_typing` | `1` | `0` puts the AI's code in at once, without the typing animation |
+| `codingmate_hud` | `1` | `0` hides the "N new errors — tell your AI" note |
+| `codingmate_icon` | `1` | `0` hides the robot in the editor's corner |
 
 While the AI types, a **Skip typing ▶▶** button in the editor finishes it at once.
 One Ctrl+Z undoes a whole write or edit.
@@ -102,8 +102,8 @@ so a chatty chip can't push an error out.
 To install from this folder instead of the robot's prompt (Windows, Claude Code):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-addon.ps1   # copies addon\ into garrysmod\addons\livechip
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-mcp.ps1    # npm install + claude mcp add livechip (user scope)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-addon.ps1   # copies addon\ into garrysmod\addons\codingmate
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-mcp.ps1    # npm install + claude mcp add codingmate (user scope)
 ```
 
 Restart GMod after installing the addon, and open a new Claude session after registering.
@@ -117,4 +117,4 @@ node mcp\scripts\smoke.ts      # starts the server over stdio and lists the tool
 node mcp\scripts\e2e.ts status # live checks against a running game (see the script for all scenarios)
 ```
 
-In-game self-tests (singleplayer console): `lua_run_cl PrintTable(LiveChip.SelfTest())`.
+In-game self-tests (singleplayer console): `lua_run_cl PrintTable(CodingMate.SelfTest())`.
