@@ -109,6 +109,7 @@ local function compileWrapper(self, ...)
 end
 
 local function wrapE2Error()
+	if CodingMate.OldAddonLoaded() then CodingMate.WarnOldAddon() return end
 	local stored = scripted_ents.GetStored("gmod_wire_expression2")
 	local t = stored and stored.t
 	if not t then return end

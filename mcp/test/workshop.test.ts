@@ -1,6 +1,7 @@
 import { test, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 // What gets uploaded to the Steam Workshop lives in workshop/ and addon/addon.json.
 const root = path.join(import.meta.dirname, "..", "..");
@@ -50,4 +51,38 @@ test("the description covers what players need", () => {
   }
   // Not tested with ChatGPT yet, so the page must not claim it.
   expect(text).not.toContain("ChatGPT");
+});
+
+// What gmpublish.exe prints for a first upload. Steam's DLL logs the uploader's own
+// SteamID64 before gmpublish's lines; the strings are the ones inside the two binaries.
+const STEAM_LINE = "SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561198012345678 [API loaded no]";
+const CREATED = [
+  "Garry's Mod Workshop Publisher 1.2",
+  STEAM_LINE,
+  "Creating new item...",
+  "Success! Your new item ID is 3412345678!",
+  "It is located at http://steamcommunity.com/sharedfiles/filedetails/?id=3412345678",
+].join("\n");
+const REFUSED = [
+  "Garry's Mod Workshop Publisher 1.2",
+  STEAM_LINE,
+  "Item creation failed! You must agree to Workshop ToS before you can publish content.",
+].join("\n");
+
+function newWorkshopId(output: string): string {
+  const script = path.join(root, "scripts", "gmpublish-output.ps1").replace(/'/g, "''");
+  return execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+    `. '${script}'; Get-NewWorkshopId $env:CM_GMPUBLISH_OUTPUT`],
+    { env: { ...process.env, CM_GMPUBLISH_OUTPUT: output }, encoding: "utf8" }).trim();
+}
+
+test.skipIf(process.platform !== "win32")("a first upload saves the new item's id, not the uploader's Steam ID", () => {
+  expect(newWorkshopId(CREATED)).toBe("3412345678");
+  expect(newWorkshopId(REFUSED), "a refused upload has no id").toBe("");
+});
+
+test("the description doesn't claim the AI can't run any Lua (Starfall chips are Lua)", () => {
+  const text = fs.readFileSync(path.join(root, "workshop", "description.txt"), "utf8");
+  expect(text).not.toContain("can't run Lua");
+  expect(text, "the same wording as the README").toContain('no "run any Lua" tool');
 });

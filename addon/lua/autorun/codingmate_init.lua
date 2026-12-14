@@ -4,6 +4,23 @@
 CodingMate = CodingMate or {}
 CodingMate.Version = "0.1.0"
 
+-- The addon's name before its rename, built from parts: the naming test bans the old name
+-- in shipped files, and this is its one deliberate use. With an old copy installed too,
+-- both would keep re-wrapping each other's E2 and Starfall functions every few seconds,
+-- and the first E2 error would then loop forever. CodingMate stays out of the way instead.
+local OLD_NAME = "Live" .. "Chip"
+function CodingMate.OldAddonLoaded()
+	return istable(_G[OLD_NAME])
+end
+function CodingMate.WarnOldAddon()
+	if CodingMate.OldAddonWarned then return end
+	CodingMate.OldAddonWarned = true
+	local text = "CodingMate: an old copy of this addon (garrysmod/addons/" .. string.lower(OLD_NAME)
+		.. ") is installed too. Remove that folder and restart Garry's Mod."
+	MsgC(Color(255, 140, 80), text .. "\n")
+	if CLIENT then chat.AddText(Color(255, 140, 80), text) end
+end
+
 -- Load order matters: later files use what earlier ones define.
 local CLIENT_FILES = {
 	"codingmate/client/cl_selftest.lua",

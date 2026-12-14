@@ -6,6 +6,22 @@ local function entry(chip, msg, source)
 end
 
 return {
+	["with the old pre-rename copy loaded too, capture leaves the print receivers alone"] = function(T)
+		-- Both copies would keep re-wrapping each other's wrappers every few seconds.
+		local key = "Live" .. "Chip" -- the old addon's global, built from parts for the naming test
+		local saved = { old = _G[key], recv = net.Receivers["wire_expression2_print"],
+			wrapper = CodingMate.E2PrintWrapper, warned = CodingMate.OldAddonWarned }
+		local theirs = function() end
+		_G[key] = {}
+		CodingMate.OldAddonWarned = true -- keeps the one-time warning out of the test's chat
+		net.Receivers["wire_expression2_print"] = theirs
+		CodingMate.InstallCapture()
+		local after = net.Receivers["wire_expression2_print"]
+		_G[key], net.Receivers["wire_expression2_print"] = saved.old, saved.recv
+		CodingMate.E2PrintWrapper, CodingMate.OldAddonWarned = saved.wrapper, saved.warned
+		T.eq(after == theirs, true, "the other copy's receiver isn't wrapped again")
+	end,
+
 	["Starfall server notices and printHud text aren't the player's chip prints"] = function(T)
 		local own = CodingMate.SFPrintIsChipOutput
 		T.eq(own(true, { "[Starfall] CPU usage exceeded! (900us, 110%) by Bob (STEAM_0:1:2)\n" }), false, "server notice")

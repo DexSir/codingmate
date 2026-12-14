@@ -19,7 +19,7 @@ CodingMate is made for [b]Claude Code[/b]. Other AI apps that support MCP tools 
 [*]Check that the code compiles, and read your chips' errors and prints
 [*]Load new code onto chips [b]you[/b] already placed, so "fix it" restarts your chip with the fix
 [/list]
-It never spawns anything, can't run Lua, and can't touch anyone else's chips.
+It never spawns anything, has no "run any Lua" tool, and can't touch anyone else's chips.
 
 [h2]What you need[/h2]
 [list]

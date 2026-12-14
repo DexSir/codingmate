@@ -279,6 +279,7 @@ hook.Add("StarfallEditorOpen", "CodingMate_Log", function()
 end)
 
 function CodingMate.InstallCapture()
+	if CodingMate.OldAddonLoaded() then CodingMate.WarnOldAddon() return end
 	wrapE2Print()
 	wrapSFPrint()
 	wrapE2Upload()

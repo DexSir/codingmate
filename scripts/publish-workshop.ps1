@@ -7,6 +7,7 @@
 param([string]$Changes = '', [switch]$DryRun, [string]$GmodDir)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'gmod-dir.ps1')
+. (Join-Path $PSScriptRoot 'gmpublish-output.ps1')
 
 $root = Split-Path -Parent $PSScriptRoot
 $gmpublish = Join-Path (Split-Path -Parent (Find-GmodDir $GmodDir)) 'bin\gmpublish.exe'
@@ -40,10 +41,14 @@ $output | Out-Host
 if ($code -ne 0) { throw "gmpublish failed (exit code $code)." }
 
 if (-not $id) {
-    $m = [regex]::Match(($output -join "`n"), '(?i)\b(?:uid|id)\b\D{0,10}(\d{6,})')
-    if (-not $m.Success) {
+    $text = $output -join "`n"
+    $newId = Get-NewWorkshopId $text
+    if (-not $newId) {
+        if ($text -notmatch 'Success!') {
+            throw "gmpublish didn't report a successful upload (see its output above). Nothing was saved."
+        }
         throw "Uploaded, but the new item's id wasn't in gmpublish's output. Find it on your Workshop page and save it in $idFile."
     }
-    Set-Content -Path $idFile -Value $m.Groups[1].Value -Encoding ASCII
-    Write-Host "Saved Workshop id $($m.Groups[1].Value) in $idFile"
+    Set-Content -Path $idFile -Value $newId -Encoding ASCII
+    Write-Host "Saved Workshop id $newId in $idFile"
 }
