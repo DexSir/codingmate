@@ -1,5 +1,7 @@
 -- The error/output log Claude reads with get_logs, and everything that feeds it:
--- compile results, E2 runtime errors (from the server), Starfall errors, E2/Starfall prints.
+-- compile results, E2 runtime errors, Starfall errors, E2/Starfall prints.
+-- All of it is caught here on the client, from what Wiremod and Starfall already send this
+-- player: CodingMate runs no code on the server.
 CodingMate = CodingMate or {}
 
 local MAX_ENTRIES = 200
@@ -8,9 +10,10 @@ local MAX_MESSAGE = 1024
 local LogClass = {}
 CodingMate.LogClass = LogClass
 
---- A log. `path` (relative to data/) persists it at most once a second; nil keeps it in memory.
-function LogClass.New(path)
-	local entries, nextId, dirty = {}, 1, false
+--- A log. It lives in memory only: a server's Lua can write any file under data/, so a
+--- saved log could carry a server's text into a later game.
+function LogClass.New()
+	local entries, nextId = {}, 1
 	local self = {}
 
 	local function isError(e) return e.source ~= "print" end
@@ -36,7 +39,6 @@ function LogClass.New(path)
 			if not x.read and x.chip == e.chip and x.source == e.source and x.kind == e.kind and x.message == message then
 				x.count = x.count + n
 				x.time = os.time()
-				dirty = true
 				return x
 			end
 		end
@@ -48,7 +50,6 @@ function LogClass.New(path)
 		nextId = nextId + 1
 		entries[#entries + 1] = entry
 		while #entries > MAX_ENTRIES do evictOne() end
-		dirty = true
 		return entry
 	end
 
@@ -71,7 +72,7 @@ function LogClass.New(path)
 		for i = first, #matches do
 			local e = matches[i]
 			out[#out + 1] = table.Copy(e)
-			if not e.read then e.read = true dirty = true end
+			e.read = true
 		end
 		return out, first - 1
 	end
@@ -79,7 +80,6 @@ function LogClass.New(path)
 	function self.Clear()
 		local n = #entries
 		entries = {}
-		dirty = true
 		return n
 	end
 
@@ -95,38 +95,24 @@ function LogClass.New(path)
 		return n
 	end
 
-	function self.Save()
-		if not path or not dirty then return end
-		dirty = false
-		file.Write(path, util.TableToJSON({ nextId = nextId, entries = entries }))
-	end
-
-	function self.Load()
-		if not path then return end
-		local data = util.JSONToTable(file.Read(path, "DATA") or "")
-		if istable(data) and istable(data.entries) then
-			entries = data.entries
-			nextId = tonumber(data.nextId) or (#entries + 1)
-			-- Saved entries are from an earlier game: entity numbers get reused, so the old
-			-- chip number would point at whatever has it now. The chip's name is kept.
-			for _, e in ipairs(entries) do e.chip = nil end
-		end
-	end
-
 	return self
 end
 
 -- The live log --------------------------------------------------------------
 
-file.CreateDir("codingmate")
-CodingMate.Log = CodingMate.Log or LogClass.New("codingmate/log.json")
-if not CodingMate.LogLoaded then
-	CodingMate.Log.Load()
-	CodingMate.LogLoaded = true
-end
-timer.Create("CodingMate_LogSave", 1, 0, function() CodingMate.Log.Save() end)
+-- Earlier versions saved the log to this file. It isn't read: a server could have written it.
+local OLD_LOG_FILE = "codingmate/log.json"
 
-local function add(e) CodingMate.Log.Add(e) end
+--- The log for this game: empty, and any old saved log file is deleted.
+function CodingMate.NewLiveLog()
+	file.Delete(OLD_LOG_FILE)
+	return LogClass.New()
+end
+
+CodingMate.Log = CodingMate.Log or CodingMate.NewLiveLog()
+timer.Remove("CodingMate_LogSave") -- from an earlier version of this file
+
+local function add(e) return CodingMate.Log.Add(e) end
 
 -- Compile results of Claude's own writes: Claude already has them in the tool result,
 -- so they go in as read (no "tell Claude" note for them).
@@ -137,22 +123,94 @@ hook.Add("CodingMate_Compiled", "CodingMate_Log", function(lang, title, compile)
 	end
 end)
 
--- E2 runtime errors, sent by the server to this chip's owner only (sv_capture.lua).
-net.Receive("codingmate_log", function()
-	local kind, source = net.ReadString(), net.ReadString()
-	local chip, chipName = net.ReadUInt(16), net.ReadString()
-	local message, count = net.ReadString(), net.ReadUInt(16)
-	add({ kind = kind, source = source, chip = chip > 0 and chip or nil, chipName = chipName, message = message, count = math.max(count, 1) })
-end)
+-- E2 errors. Wiremod's server sends each chip error to the chip's owner only, through
+-- WireLib.ClientError (net message wire_clienterror), which shows it as a notice. The same
+-- message also carries a few Wiremod notices that aren't chip errors.
+local NOT_CHIP_ERRORS = {
+	"^FPGA: ", "^Wire error %(", "^This command has a 1 second anti spam protection",
+	"^You do not have permission to halt this E2", "^You do not have permission to reset this E2",
+}
+
+--- The log entry for a message Wiremod sent this player through WireLib.ClientError, or nil
+--- when it isn't an E2 chip error. chipByName(name) gives the id of the player's E2 chip with
+--- that name, or nil (none, or more than one). recentUpload() gives { chip, name } of the
+--- player's upload of the last few seconds, or nil.
+--- Runtime errors start with "Expression 2 (name): ". The server's compile check sends the bare
+--- compile error, which names no chip: it belongs to the chip the player just uploaded to.
+function CodingMate.E2ServerError(message, chipByName, recentUpload)
+	message = string.sub(tostring(message or ""), 1, MAX_MESSAGE * 2)
+	if message == "" then return nil end
+	for _, p in ipairs(NOT_CHIP_ERRORS) do
+		if string.find(message, p) then return nil end
+	end
+	local e = { kind = "e2", source = "runtime", message = message }
+	local name = string.match(message, "^Expression 2 %((.-)%): ")
+	if name then
+		e.chipName = name
+		e.chip = chipByName(name)
+	elseif string.find(message, "^json%a+ error: ") or string.find(message, "^von[%.%a]+ error: ") then
+		-- E2's json and von functions report bad input this way while the chip runs.
+	else
+		e.source = "compile"
+		local up = recentUpload and recentUpload()
+		if up then e.chip, e.chipName = up.chip, up.name end
+	end
+	local line, col = string.match(message, "at line (%d+), char (%d+)")
+	e.line, e.col = tonumber(line), tonumber(col)
+	return e
+end
+
+--- Remembers the player's last E2 upload for 10 seconds. now() gives the time in seconds.
+function CodingMate.NewRecentUpload(now)
+	local last
+	return {
+		Note = function(chip, name) last = { chip = chip, name = name, at = now() } end,
+		Get = function()
+			if last and now() - last.at <= 10 then return { chip = last.chip, name = last.name } end
+		end,
+	}
+end
+CodingMate.RecentE2Upload = CodingMate.RecentE2Upload or CodingMate.NewRecentUpload(SysTime)
+
+-- The id of the player's only E2 chip with this name.
+local function myE2ChipByName(name)
+	local found
+	for _, c in ipairs(CodingMate.Chips.List()) do
+		if c.kind == "e2" and c.name == name then
+			if found then return nil end
+			found = c.id
+		end
+	end
+	return found
+end
+
+--- Logs an E2 error Wiremod sent. chipByName, schedule(delay, fn) and recentUpload are for tests.
+function CodingMate.LogE2ServerError(message, chipByName, schedule, recentUpload)
+	chipByName, schedule = chipByName or myE2ChipByName, schedule or CodingMate.After
+	-- printTable lines wait for the next frame; ones the chip sent before this error go first.
+	CodingMate.FlushServerChat()
+	local e = CodingMate.E2ServerError(message, chipByName, recentUpload or CodingMate.RecentE2Upload.Get)
+	if not e then return end
+	if e.source == "compile" and e.chip then CodingMate.Chips.NoteE2CompileError(e.chip, e.message) end
+	local entry = add(e)
+	-- A chip that errors on its first run may not have reached this game yet: look again soon.
+	if e.chipName and not e.chip then
+		schedule(1, function()
+			if entry.chip == nil then entry.chip = chipByName(e.chipName) end
+		end)
+	end
+end
 
 -- Starfall errors: this hook sees the owner's own client errors, and the server sends the
 -- owner every other error of their chips exactly once.
+-- An error from another player's client is only what that player's game says: any player
+-- can send Starfall such a report with any text, and their name is theirs to choose. Logging
+-- that text would let anyone put words in front of the AI, so only the fact is logged.
+local OTHER_CLIENT_ERROR = "This chip's client code errored on another player's game. Their error text isn't shown, because any player can send text here. Errors on the player's own game are logged in full; if there are none, the code may only fail for others (for example a permission they haven't given)."
 hook.Add("StarfallError", "CodingMate_Log", function(chip, owner, client, mainfile, message, traceback)
 	if owner ~= LocalPlayer() or not IsValid(chip) then return end
 	local msg = tostring(message or "")
-	if IsValid(client) and client:IsPlayer() and client ~= LocalPlayer() then
-		msg = msg .. " (on " .. client:Nick() .. "'s client)"
-	end
+	if IsValid(client) and client:IsPlayer() and client ~= LocalPlayer() then msg = OTHER_CLIENT_ERROR end
 	add({ kind = "starfall", source = "runtime", chip = chip:EntIndex(), chipName = chip.name or mainfile, message = msg })
 end)
 
@@ -173,24 +231,134 @@ local function withReplay(queues, fn)
 	if not ok then ErrorNoHalt("[CodingMate] print receiver: " .. tostring(err) .. "\n") end
 end
 
+-- Print text is cut to what the log keeps before it's trimmed: trimming a long run of spaces
+-- takes time that grows with the square of its length, and would freeze the game.
+local function trimmed(text)
+	return string.Trim(string.sub(text, 1, MAX_MESSAGE * 2))
+end
+
 local function joinPrint(parts)
 	local out = {}
 	for _, v in ipairs(parts) do
 		if not istable(v) then out[#out + 1] = tostring(v) end -- skip Color tables
 	end
-	return string.Trim(table.concat(out))
+	return trimmed(table.concat(out))
 end
 
-local function wrapE2Print()
-	local orig = net.Receivers["wire_expression2_print"]
-	if not orig or orig == CodingMate.E2PrintWrapper then return end
-	local function wrapper(len, ply)
-		local s = net.ReadString()
-		if s ~= "" then add({ kind = "e2", source = "print", message = s }) end
-		withReplay({ ReadString = { s } }, function() orig(len, ply) end)
+local function wrapE2ServerErrors()
+	CodingMate.WrapOnce(net.Receivers, "wire_clienterror", "e2_clienterror", function(orig)
+		return function(len, ply)
+			local message = net.ReadString()
+			local ok, err = pcall(CodingMate.LogE2ServerError, message)
+			if not ok then ErrorNoHalt("[CodingMate] E2 error capture: " .. tostring(err) .. "\n") end
+			withReplay({ ReadString = { message } }, function() orig(len, ply) end)
+		end
+	end)
+end
+
+-- E2's printTable sends each line as a plain server chat line (Player:ChatPrint), which
+-- doesn't say which chip sent it. Its lines have a fixed shape, so they can be picked out of
+-- the other chat lines the server sends at the same moment.
+local PRINTTABLE_NOTICES = {
+	"^Table has more than %d+ %(%d+%) elements%. PrintTable cancelled to prevent lag$",
+	"^PrintTable attempted to print too much%. PrintTable was cancelled to prevent lag$",
+}
+
+local function isPrintTableValue(line)
+	if string.find(line, "^\t*[^\t]+\t=\t") then return true end
+	for _, p in ipairs(PRINTTABLE_NOTICES) do
+		if string.find(line, p) then return true end
 	end
-	CodingMate.E2PrintWrapper = wrapper
-	net.Receivers["wire_expression2_print"] = wrapper
+	return false
+end
+
+--- The E2 printTable output among chat lines the server sent at one moment, or nil when
+--- there is none. A "key:" line (a nested table) only counts next to "key = value" lines.
+function CodingMate.PrintTableText(lines)
+	local out, values = {}, 0
+	for _, line in ipairs(lines) do
+		if isPrintTableValue(line) then
+			values = values + 1
+			out[#out + 1] = line
+		elseif string.find(line, "^\t*[^\t]+:$") then
+			out[#out + 1] = line
+		end
+	end
+	return values > 0 and table.concat(out, "\n") or nil
+end
+
+local MAX_CHAT_LINES = 200
+local chatLines = {}
+
+--- Logs the printTable output among the server chat lines that arrived together.
+function CodingMate.FlushServerChat()
+	local lines = chatLines
+	chatLines = {}
+	local text = #lines > 0 and CodingMate.PrintTableText(lines)
+	if text then add({ kind = "e2", source = "print", message = text }) end
+end
+
+--- A chat line the server sent. Lines that arrive together are looked at together, once
+--- the game has handled them all (the next frame).
+function CodingMate.NoteServerChat(text)
+	if #chatLines >= MAX_CHAT_LINES then return end
+	if #chatLines == 0 then CodingMate.After(0, CodingMate.FlushServerChat) end
+	chatLines[#chatLines + 1] = string.sub(tostring(text), 1, 500)
+end
+
+hook.Add("ChatText", "CodingMate_Log", function(index, _, text, kind)
+	if index == 0 and kind == "none" and isstring(text) then CodingMate.NoteServerChat(text) end
+end)
+
+local function wrapE2Print()
+	CodingMate.WrapOnce(net.Receivers, "wire_expression2_print", "e2_print", function(orig)
+		return function(len, ply)
+			local s = net.ReadString()
+			if s ~= "" then add({ kind = "e2", source = "print", message = s }) end
+			withReplay({ ReadString = { s } }, function() orig(len, ply) end)
+		end
+	end)
+end
+
+--- The log text of an E2 printColor message, or nil when it isn't the player's own chip
+--- output. `sender` is the chip's owner: printColorDriver lets anyone's chip print into
+--- the chat of whoever sits in their seat, and that's not the player's chip.
+function CodingMate.E2PrintColorText(sender, parts)
+	if sender ~= LocalPlayer() then return nil end
+	local text = joinPrint(parts)
+	return text ~= "" and text or nil
+end
+
+-- Wiremod's printColor message: the sender, a console flag, then values each led by a
+-- 4-bit type (1 number, 2 string, 3 colour, 4 entity) up to a 0 (cl_debug.lua).
+local PRINTCOLOR_READERS = {
+	[1] = { "ReadDouble", function(v) return tostring(v) end },
+	[2] = { "ReadString", function(v) return v end },
+	[3] = { "ReadColor", function(v) return v end },
+	[4] = { "ReadEntity", function(e) return IsValid(e) and (e:IsPlayer() and e:GetName() or e:GetClass()) or "NULL" end },
+}
+
+local function wrapE2PrintColor()
+	local key = "wire_expression2_printcolor" -- net.Receive keeps names in lower case
+	CodingMate.WrapOnce(net.Receivers, key, "e2_printcolor", function(orig) return function(len, ply)
+		local queues = { ReadPlayer = {}, ReadBool = {}, ReadUInt = {}, ReadDouble = {}, ReadString = {}, ReadColor = {}, ReadEntity = {} }
+		local sender = net.ReadPlayer()
+		local console = net.ReadBool()
+		queues.ReadPlayer[1], queues.ReadBool[1] = sender, console
+		local parts = {}
+		for _ = 1, 1024 do
+			local kind = net.ReadUInt(4)
+			table.insert(queues.ReadUInt, kind)
+			local reader = PRINTCOLOR_READERS[kind]
+			if not reader then break end
+			local value = reader[1] == "ReadColor" and net.ReadColor(false) or net[reader[1]]()
+			table.insert(queues[reader[1]], value)
+			parts[#parts + 1] = reader[2](value)
+		end
+		local text = CodingMate.E2PrintColorText(sender, parts)
+		if text then add({ kind = "e2", source = "print", message = text }) end
+		withReplay(queues, function() orig(len, ply) end)
+	end end)
 end
 
 --- Is a starfall_print message output of a chip, rather than a Starfall server notice
@@ -204,34 +372,65 @@ function CodingMate.SFPrintIsChipOutput(console, parts)
 end
 
 local function wrapSFPrint()
-	local orig = net.Receivers["starfall_print"]
-	if not orig or orig == CodingMate.SFPrintWrapper then return end
-	local function wrapper(len, ply)
-		local console = net.ReadBool()
-		local n = net.ReadUInt(32)
-		local parts = {}
-		for i = 1, n do parts[i] = net.ReadType() end
-		local text = joinPrint(parts)
-		if text ~= "" and CodingMate.SFPrintIsChipOutput(console, parts) then
-			add({ kind = "starfall", source = "print", message = text })
+	CodingMate.WrapOnce(net.Receivers, "starfall_print", "sf_print", function(orig)
+		return function(len, ply)
+			local console = net.ReadBool()
+			local n = net.ReadUInt(32)
+			local parts = {}
+			for i = 1, n do parts[i] = net.ReadType() end
+			local text = joinPrint(parts)
+			if text ~= "" and CodingMate.SFPrintIsChipOutput(console, parts) then
+				add({ kind = "starfall", source = "print", message = text })
+			end
+			withReplay({ ReadBool = { console }, ReadUInt = { n }, ReadType = table.Copy(parts) }, function() orig(len, ply) end)
 		end
-		withReplay({ ReadBool = { console }, ReadUInt = { n }, ReadType = table.Copy(parts) }, function() orig(len, ply) end)
-	end
-	CodingMate.SFPrintWrapper = wrapper
-	net.Receivers["starfall_print"] = wrapper
+	end)
 end
+
+-- Starfall's client-side print (in a chip's client or shared code) goes straight to chat
+-- on the owner's client, with no net message to catch. So the print function of each of
+-- the player's own chip instances is wrapped as the instance is made.
+local function logSFClientPrint(instance, ...)
+	local out = {}
+	for i = 1, select("#", ...) do
+		local v = select(i, ...)
+		if getmetatable(v) ~= "Color" then out[#out + 1] = tostring(v) end -- Starfall colours only tint
+	end
+	local text = trimmed(table.concat(out, "\t"))
+	if text == "" then return end
+	local chip = instance.entity
+	add({ kind = "starfall", source = "print", chip = IsValid(chip) and chip:EntIndex() or nil,
+		chipName = IsValid(chip) and chip.name or instance.mainfile, message = text })
+end
+
+--- Wraps `print` of a Starfall instance owned by the player; other instances are left alone.
+function CodingMate.WrapSFInstancePrint(instance)
+	if instance.player ~= LocalPlayer() then return end
+	local env = instance.env
+	local orig = env and env.print
+	if not isfunction(orig) then return end
+	env.print = function(...)
+		pcall(logSFClientPrint, instance, ...)
+		return orig(...)
+	end
+end
+
+hook.Add("StarfallPostInstanceCompile", "CodingMate_Log", function(instance)
+	if CodingMate.OldAddonLoaded() then return end
+	CodingMate.WrapSFInstancePrint(instance)
+end)
 
 -- Compile errors when the player uploads broken E2 code with the tool (E2 refuses the
 -- upload and only shows a notice, so nothing would reach the log otherwise).
 local function wrapE2Upload()
-	if not (WireLib and WireLib.Expression2Upload) or WireLib.Expression2Upload == CodingMate.E2UploadWrapper then return end
-	local orig = WireLib.Expression2Upload
-	local function wrapper(targetEntID, code, filepath, ...)
+	if not WireLib then return end
+	CodingMate.WrapOnce(WireLib, "Expression2Upload", "e2_upload", function(orig) return function(targetEntID, code, filepath, ...)
 		pcall(function()
 			local src = code
 			if filepath then src = file.Read(filepath) end
 			if not src and wire_expression2_editor then src = wire_expression2_editor:GetCode() end
 			local target = isentity(targetEntID) and targetEntID or (targetEntID and Entity(targetEntID))
+			if IsValid(target) then CodingMate.RecentE2Upload.Note(target:EntIndex(), CodingMate.Chips.Name(target)) end
 			if not isstring(src) or not E2Lib then return end
 			local result = CodingMate.Editors.e2.Validate(src)
 			if result.ok then return end
@@ -243,9 +442,7 @@ local function wrapE2Upload()
 			end
 		end)
 		return orig(targetEntID, code, filepath, ...)
-	end
-	CodingMate.E2UploadWrapper = wrapper
-	WireLib.Expression2Upload = wrapper
+	end end)
 end
 
 -- Explicit validation in either editor (the player clicked the validation bar): log its
@@ -280,13 +477,17 @@ end)
 
 function CodingMate.InstallCapture()
 	if CodingMate.OldAddonLoaded() then CodingMate.WarnOldAddon() return end
+	wrapE2ServerErrors()
 	wrapE2Print()
+	wrapE2PrintColor()
 	wrapSFPrint()
 	wrapE2Upload()
+	CodingMate.Chips.CaptureRefusals()
 	if wire_expression2_editor then wrapValidate(wire_expression2_editor, "e2") end
 	if SF and SF.Editor and SF.Editor.editor then wrapValidate(SF.Editor.editor, "starfall") end
 end
--- Wiremod and Starfall may register their receivers after us, and can re-register them.
+-- Wiremod and Starfall may register their receivers after us, and can re-register them
+-- (WrapOnce wraps each one once).
 timer.Create("CodingMate_Capture", 5, 0, CodingMate.InstallCapture)
 hook.Add("InitPostEntity", "CodingMate_Capture", CodingMate.InstallCapture)
 CodingMate.InstallCapture()

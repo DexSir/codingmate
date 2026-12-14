@@ -201,7 +201,7 @@ function Typer.Start(ctrl, ops, durationMs, onDone)
 		pcall(ctrl.UndoCollapse, ctrl, mark)
 		return onDone({ finishedEarly = false, notes = {} })
 	end
-	run = {
+	local job = {
 		ctrl = ctrl,
 		job = newJob(ctrl, ops),
 		onDone = onDone,
@@ -210,6 +210,10 @@ function Typer.Start(ctrl, ops, durationMs, onDone)
 		start = Typer.Clock(),
 		duration = durationMs / 1000,
 	}
-	run.button = addSkipButton(ctrl)
+	-- The skip button is a nicety: typing goes on without it. `run` is set last, so a failure
+	-- before this point can't leave every later command answered with "Already typing."
+	local made, button = pcall(addSkipButton, ctrl)
+	job.button = made and button or nil
+	run = job
 	hook.Add("Think", "CodingMate_Typer", Typer.Step)
 end

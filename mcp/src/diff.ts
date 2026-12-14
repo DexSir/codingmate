@@ -15,6 +15,9 @@ export function insertedChars(ops: EditOp[]): number {
   return n;
 }
 
+// 20 million cells: an 80 MB table, a line-by-line diff of about 4,000 changed lines each side.
+const MAX_LCS_CELLS = 20_000_000;
+
 export function computeEditOps(oldCode: string, newCode: string): EditOp[] {
   const a = normalizeCode(oldCode).split("\n");
   const b = normalizeCode(newCode).split("\n");
@@ -28,6 +31,10 @@ export function computeEditOps(oldCode: string, newCode: string): EditOp[] {
   const bm = b.slice(head, b.length - tail);
   const n = am.length;
   const m = bm.length;
+  // The LCS table holds (changed old lines + 1) × (changed new lines + 1) numbers. A tab can
+  // hold anything (on a server, its Lua decides what read_code returns), so past this size the
+  // changed middle is replaced whole instead: still correct, only retyped in full.
+  if ((n + 1) * (m + 1) > MAX_LCS_CELLS) return [{ at: head + 1, del: n, ins: bm }];
 
   // lcs[i*(m+1)+j] = LCS length of am[i..] and bm[j..]
   const w = m + 1;

@@ -7,7 +7,7 @@ import { Bridge, type BridgeLike } from "./bridge.ts";
 import { runCheck } from "./check.ts";
 import { findGmodDir } from "./gmodPath.ts";
 import { Presence, sweepStalePresence } from "./presence.ts";
-import { createTools } from "./tools.ts";
+import { createTools, SERVER_INSTRUCTIONS } from "./tools.ts";
 
 function errorBridge(error: string): BridgeLike {
   return {
@@ -26,7 +26,7 @@ if (process.argv.includes("--check")) {
 const found = findGmodDir();
 const bridge = "dir" in found ? new Bridge(path.join(found.dir, "data", "codingmate")) : errorBridge(found.error);
 
-const server = new McpServer({ name: "codingmate", version: "0.1.0" });
+const server = new McpServer({ name: "codingmate", version: "0.1.0" }, { instructions: SERVER_INSTRUCTIONS });
 for (const tool of createTools(bridge)) {
   server.registerTool(tool.name, { description: tool.description, inputSchema: tool.inputSchema }, (args: any) =>
     tool.handler(args),

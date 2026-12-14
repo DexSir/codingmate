@@ -224,4 +224,20 @@ return {
 		restoreClock()
 		T.eq(err2, "Already typing.")
 	end,
+
+	["a skip button that can't be made doesn't stop the typing"] = function(T)
+		useFakeClock(100)
+		local c = fakeCtrl("")
+		function c:GetFrame() error("frame in a bad state") end
+		local info
+		local ok, err = pcall(Typer.Start, c, writeOps("abc"), 1000, function(i) info = i end)
+		local running = Typer.IsRunning()
+		if running then Typer.Skip() end
+		restoreClock()
+		T.ok(ok, "Start didn't fail: " .. tostring(err))
+		T.eq(running, true, "typing went on")
+		T.eq(c.text, "abc")
+		T.ok(info ~= nil, "finished")
+		T.eq(Typer.IsRunning(), false, "free for the next command")
+	end,
 }

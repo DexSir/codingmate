@@ -1,5 +1,7 @@
--- In-game self-test runner. CodingMate.SelfTest(filter) runs every codingmate/tests/cl_*.lua
--- whose file name contains `filter`. Each test file returns { ["name"] = function(T) ... end }.
+-- In-game self-test runner (client). CodingMate.SelfTest(filter) runs the test files
+-- codingmate/tests/cl_*.lua whose file name contains `filter`. Each test file returns
+-- { ["name"] = function(T) ... end }. (It works in the server realm too, should a server part
+-- with tests sv_*.lua come back; CodingMate has none now.)
 CodingMate = CodingMate or {}
 
 local function deepEq(a, b)
@@ -20,8 +22,9 @@ function CodingMate.SelfTest(filter)
 	local res = { passed = 0, failed = 0, failures = {} }
 	-- "LUA" only lists files known when the map loaded; "lsv" also lists newer ones in singleplayer.
 	local seen, files = {}, {}
-	for _, where in ipairs({ "LUA", "lsv" }) do
-		for _, f in ipairs(file.Find("codingmate/tests/cl_*.lua", where)) do
+	local pattern = SERVER and "codingmate/tests/sv_*.lua" or "codingmate/tests/cl_*.lua"
+	for _, where in ipairs(SERVER and { "LUA" } or { "LUA", "lsv" }) do
+		for _, f in ipairs(file.Find(pattern, where)) do
 			if not seen[f] then seen[f] = true files[#files + 1] = f end
 		end
 	end

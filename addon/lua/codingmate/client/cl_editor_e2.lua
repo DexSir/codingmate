@@ -105,6 +105,17 @@ function E2.AfterWrite(panel)
 	end
 end
 
+-- On a server, Wiremod asks for its function list only when the editor first opens, and
+-- until it arrives every compile check fails with "Loading extensions...". Wait for it,
+-- within the 10 s the MCP server allows a command beyond its typing time.
+local READY_WAIT_S = 8
+
+--- Calls cb(true) once the editor can compile-check, or cb(false) if the function list
+--- hasn't arrived in time (Validate then says it's still loading).
+function E2.WhenReady(cb, schedule, clock)
+	CodingMate.WaitFor(function() return e2_function_data_received == true end, cb, READY_WAIT_S, schedule, clock)
+end
+
 function E2.Validate(code)
 	local errors = E2Lib.Validate(code)
 	if not errors then return { ok = true, errors = {} } end

@@ -2,6 +2,8 @@
 -- inbox/<id>.json  : commands from the MCP server (one at a time)
 -- outbox/<id>.json : our answers (written as .part.txt, then renamed)
 -- heartbeat.json   : rewritten every second so the MCP server knows we're alive
+-- Any server's Lua can write files there too, so only commands written while this game runs
+-- are run: a command left from an earlier game (perhaps planted by another server) never is.
 CodingMate = CodingMate or {}
 CodingMate.Bridge = CodingMate.Bridge or {}
 
@@ -13,12 +15,20 @@ Bridge.__index = Bridge
 
 --- dir: folder under data/. commands: name -> handler (defaults to CodingMate.Commands).
 function CodingMate.Bridge.New(dir, commands)
-	return setmetatable({ dir = dir, commands = commands, busy = false, clock = SysTime }, Bridge)
+	-- since: commands written before this (os.time) aren't run.
+	return setmetatable({ dir = dir, commands = commands, busy = false, clock = SysTime, since = os.time() }, Bridge)
 end
 
 function Bridge:Ensure()
 	file.CreateDir(self.dir .. "/inbox")
 	file.CreateDir(self.dir .. "/outbox")
+end
+
+--- Deletes every waiting command, unrun.
+function Bridge:ClearInbox()
+	for _, name in ipairs(file.Find(self.dir .. "/inbox/*", "DATA")) do
+		file.Delete(self.dir .. "/inbox/" .. name)
+	end
 end
 
 function Bridge:WriteResult(id, ok, payload)
@@ -53,7 +63,10 @@ function Bridge:Dispatch(msg)
 	local handlers = self.commands or CodingMate.Commands
 	local fn = handlers[msg.cmd]
 	if not fn then return reply(false, "Unknown command: " .. tostring(msg.cmd)) end
-	local ran, err = pcall(fn, istable(msg.args) and msg.args or {}, reply)
+	-- A handler that finishes later checks this first: once the command was answered (or
+	-- given up on), the AI has been told it failed, so it must not still change anything.
+	local function answered() return done end
+	local ran, err = pcall(fn, istable(msg.args) and msg.args or {}, reply, answered)
 	if not ran then reply(false, err) end
 end
 
@@ -65,10 +78,10 @@ function Bridge:Poll()
 	local files = file.Find(self.dir .. "/inbox/*.json", "DATA", "nameasc")
 	for _, name in ipairs(files) do
 		local path = self.dir .. "/inbox/" .. name
-		local age = os.time() - (file.Time(path, "DATA") or 0)
+		local written = file.Time(path, "DATA") or 0
 		local raw = file.Read(path, "DATA")
 		file.Delete(path)
-		if age <= STALE_COMMAND_S then
+		if written >= self.since and os.time() - written <= STALE_COMMAND_S then
 			local msg = raw and util.JSONToTable(raw)
 			-- The id names the answer file, so only plain ids (the MCP server sends UUIDs) count.
 			if istable(msg) and isstring(msg.id) and string.match(msg.id, "^[%w%-]+$") then
@@ -87,6 +100,7 @@ end
 -- The live link. Timed by SysTime so it keeps going while GMod is unfocused.
 CodingMate.Live = CodingMate.Bridge.New("codingmate")
 CodingMate.Live:Ensure()
+CodingMate.Live:ClearInbox()
 local nextPoll, nextBeat = 0, 0
 hook.Add("Think", "CodingMate_Bridge", function()
 	local now = SysTime()

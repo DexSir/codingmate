@@ -159,4 +159,46 @@ return {
 		T.eq(hb and hb.map, game.GetMap())
 		wipe()
 	end,
+
+	["a handler can tell when its command was given up"] = function(T)
+		local now = 1000
+		local isDone
+		local b = fresh({ hang = function(_, _, done) isDone = done end })
+		b.clock = function() return now end
+		put("g1", "hang")
+		b:Poll()
+		T.ok(isfunction(isDone), "handlers get a third argument")
+		T.eq(isDone and isDone(), false, "not given up yet")
+		now = now + 35
+		b:Poll()
+		T.eq(isDone and isDone(), true, "given up")
+		wipe()
+	end,
+
+	["text that isn't valid UTF-8 is made valid before it goes to the AI"] = function(T)
+		T.eq(CodingMate.ValidUTF8("caf\233 ok"), "caf\239\191\189 ok")
+		T.eq(CodingMate.ValidUTF8("\255\254"), "\239\191\189\239\191\189")
+		T.eq(CodingMate.ValidUTF8("plain \194\176 text"), "plain \194\176 text", "valid text is unchanged")
+		T.eq(CodingMate.ValidUTF8(""), "")
+	end,
+	["a command written before the game started isn't run"] = function(T)
+		local ran = 0
+		local b = fresh({ ping = function(_, reply) ran = ran + 1 reply(true, {}) end })
+		b.since = os.time() + 60 -- as if the game had started a minute after the command was written
+		local id = "6f1c0d2e-aa11-4b7e-9f00-00000000000a"
+		put(id, "ping")
+		b:Poll()
+		T.eq(ran, 0)
+		T.ok(not file.Exists(DIR .. "/inbox/" .. id .. ".json", "DATA"), "it was deleted")
+		T.eq(out(id), nil, "and not answered")
+	end,
+
+	["commands left from an earlier game are deleted at the start"] = function(T)
+		local b = fresh({})
+		put("6f1c0d2e-aa11-4b7e-9f00-00000000000b", "ping")
+		put("6f1c0d2e-aa11-4b7e-9f00-00000000000c", "ping")
+		file.Write(DIR .. "/inbox/half.tmp", "x")
+		b:ClearInbox()
+		T.eq(#file.Find(DIR .. "/inbox/*", "DATA"), 0)
+	end,
 }

@@ -128,7 +128,9 @@ Once connected, you get these tools:
 - `update_chip`
 - `get_logs`
 - `clear_logs`
+- `search_api`
+- `language_guide`
 
-They type into the player's E2 and Starfall editors, load code onto the player's own chips, and
-read the error log. CodingMate has no "run Lua" tool, can't spawn anything, and can't touch other
+They type into the player's E2 and Starfall editors, load code onto the player's own chips,
+read the error log, and look up the installed E2 and Starfall APIs. CodingMate has no "run Lua" tool, can't spawn anything, and can't touch other
 players' chips.

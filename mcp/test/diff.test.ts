@@ -92,3 +92,12 @@ test("merge: the conflict line counts only the player's changes above it", () =>
   // The player added a line at the top and one below Claude's change; both changed line "b".
   expect(mergeEdits("a\nb\nc\nd", "top\na\nP\nc\nd\nend", "a\nC\nc\nd")).toEqual({ ok: false, line: 3 });
 });
+
+test("a huge change is replaced whole, not diffed line by line (a server could send any tab)", () => {
+  const a = Array.from({ length: 50_000 }, (_, i) => "old " + i).join("\n");
+  const b = Array.from({ length: 50_000 }, (_, i) => "new " + i).join("\n");
+  const t0 = performance.now();
+  const ops = computeEditOps("same\n" + a + "\nend", "same\n" + b + "\nend");
+  expect(performance.now() - t0).toBeLessThan(2000);
+  expect(applyOps("same\n" + a + "\nend", ops)).toBe("same\n" + b + "\nend");
+});

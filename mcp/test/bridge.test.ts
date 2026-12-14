@@ -65,6 +65,16 @@ test("timeout removes the command and says so", async () => {
   expect(jsonFiles(path.join(dir, "inbox"))).toEqual([]);
 });
 
+test("an answer too big to be real is refused, not read", async () => {
+  const dir = tempDir();
+  fake(dir, () => ({ ok: true, result: { s: "x".repeat(5000) } }));
+  const b = new Bridge(dir, { pollMs: 10, maxAnswerBytes: 1000 });
+  const r = await b.send("read_code", {}, 2000);
+  expect(r.ok).toBe(false);
+  expect((r as { error: string }).error).toMatch(/too big/);
+  expect(jsonFiles(path.join(dir, "outbox"))).toEqual([]);
+});
+
 test("stale heartbeat answers at once and writes nothing", async () => {
   const dir = tempDir();
   fs.writeFileSync(path.join(dir, "heartbeat.json"), JSON.stringify({ v: 1, player: "x", map: "m", e2: true, starfall: true, sfMode: null, unread: 0 }));
@@ -96,7 +106,7 @@ test("heartbeat() returns the body plus its age", () => {
 
 test("NOT_RESPONDING text is exact", () => {
   expect(NOT_RESPONDING).toBe(
-    "GMod isn't responding (closed, loading or paused). Start GMod with the CodingMate addon installed, then try again.",
+    "GMod isn't responding: it's closed, loading or paused, or the server the player is on doesn't have the CodingMate addon. Start GMod with CodingMate (singleplayer, or a server that has it), then try again.",
   );
 });
 
@@ -136,4 +146,25 @@ test("old answers nobody is waiting for are cleaned up, fresh ones are left", as
   expect((await b.send("status", {}, 2000)).ok).toBe(true);
   expect(fs.existsSync(old)).toBe(false);
   expect(fs.existsSync(fresh)).toBe(true);
+});
+
+test("a huge heartbeat file counts as no heartbeat, and isn't read", () => {
+  const dir = tempDir();
+  fs.writeFileSync(path.join(dir, "heartbeat.json"), JSON.stringify({ v: 1, player: "x".repeat(1_000_000) }));
+  expect(new Bridge(dir).heartbeat()).toBeNull();
+});
+
+test("heartbeat text is cleaned and fields of the wrong type are ignored", () => {
+  const dir = tempDir();
+  fs.writeFileSync(path.join(dir, "heartbeat.json"), JSON.stringify({ v: 1, player: "De\u202Ex", map: 5, e2: "yes", unread: 2 }));
+  const hb = new Bridge(dir).heartbeat();
+  expect(hb).toMatchObject({ player: "Dex", map: "", e2: false, unread: 2 });
+});
+
+test("an answer that names another command is refused", async () => {
+  const dir = tempDir();
+  fake(dir, () => ({ ok: true, result: { pong: 1 }, id: "someone-else" }) as any);
+  const b = new Bridge(dir, { pollMs: 10 });
+  const r = await b.send("status", {}, 2000);
+  expect(r.ok).toBe(false);
 });
