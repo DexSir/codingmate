@@ -33,3 +33,21 @@ test("the thumbnail is a 512×512 baseline JPEG with 4:2:0 color", () => {
   expect(kinds, "one baseline frame (SOF0), not progressive").toEqual([0xc0]);
   expect(frame).toEqual({ width: 512, height: 512, sampling: [0x22, 0x11, 0x11] });
 });
+
+test("addon.json has the Workshop title, type and tags", () => {
+  const meta = JSON.parse(fs.readFileSync(path.join(root, "addon", "addon.json"), "utf8"));
+  expect(meta.title).toBe("CodingMate – AI coder for E2 & Starfall");
+  expect(meta.type).toBe("tool");
+  expect(meta.tags).toEqual(["build", "fun"]);
+  // Players don't need the in-game self-tests.
+  expect(meta.ignore).toContain("lua/codingmate/tests/*");
+});
+
+test("the description covers what players need", () => {
+  const text = fs.readFileSync(path.join(root, "workshop", "description.txt"), "utf8");
+  for (const needed of ["Wiremod", "StarfallEx", "github.com/DexSir/codingmate", "Claude Code", "codingmate_icon", "singleplayer"]) {
+    expect(text, `the description should mention ${needed}`).toContain(needed);
+  }
+  // Not tested with ChatGPT yet, so the page must not claim it.
+  expect(text).not.toContain("ChatGPT");
+});

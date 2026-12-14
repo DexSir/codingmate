@@ -1,2 +1,5 @@
 node_modules/
 .superpowers/
+
+# Built by scripts/build-workshop.ps1
+workshop/*.gma

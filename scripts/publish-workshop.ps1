@@ -1,0 +1,49 @@
+# Uploads CodingMate to the Steam Workshop with GMod's own gmpublish.exe, as the Steam user
+# who is signed in (Steam must be running). It builds the .gma first.
+#   First upload:  creates the item and saves its id in workshop\workshop-id.txt.
+#   Later uploads: updates that item, with -Changes "what changed" as the change note.
+#   -DryRun prints the gmpublish command and uploads nothing.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-workshop.ps1 [-Changes "..."] [-DryRun]
+param([string]$Changes = '', [switch]$DryRun, [string]$GmodDir)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'gmod-dir.ps1')
+
+$root = Split-Path -Parent $PSScriptRoot
+$gmpublish = Join-Path (Split-Path -Parent (Find-GmodDir $GmodDir)) 'bin\gmpublish.exe'
+if (-not (Test-Path $gmpublish)) { throw "Can't find $gmpublish" }
+$gma = Join-Path $root 'workshop\codingmate.gma'
+$icon = Join-Path $root 'workshop\thumbnail.jpg'
+$idFile = Join-Path $root 'workshop\workshop-id.txt'
+if (-not (Test-Path $icon)) { throw "Can't find $icon. Run scripts\build-thumbnail.ps1 first." }
+
+& (Join-Path $PSScriptRoot 'build-workshop.ps1') -GmodDir $GmodDir
+
+$id = if (Test-Path $idFile) { (Get-Content $idFile -Raw).Trim() } else { '' }
+if ($id -and $id -notmatch '^\d+$') { throw "$idFile should hold only the Workshop item id, not '$id'." }
+$gmArgs = if ($id) {
+    @('update', '-id', $id, '-addon', $gma, '-icon', $icon) + $(if ($Changes) { @('-changes', $Changes) } else { @() })
+} else {
+    @('create', '-icon', $icon, '-addon', $gma)
+}
+
+if ($DryRun) {
+    Write-Host "Would run: `"$gmpublish`" $($gmArgs -join ' ')"
+    exit 0
+}
+
+# gmpublish ends with "Press any key to continue", so it gets an Enter on its input.
+$ErrorActionPreference = 'Continue'
+$output = "`n" | & $gmpublish @gmArgs 2>&1 | ForEach-Object { "$_" }
+$code = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+$output | Out-Host
+if ($code -ne 0) { throw "gmpublish failed (exit code $code)." }
+
+if (-not $id) {
+    $m = [regex]::Match(($output -join "`n"), '(?i)\b(?:uid|id)\b\D{0,10}(\d{6,})')
+    if (-not $m.Success) {
+        throw "Uploaded, but the new item's id wasn't in gmpublish's output. Find it on your Workshop page and save it in $idFile."
+    }
+    Set-Content -Path $idFile -Value $m.Groups[1].Value -Encoding ASCII
+    Write-Host "Saved Workshop id $($m.Groups[1].Value) in $idFile"
+}

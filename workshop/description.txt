@@ -1,0 +1,41 @@
+[h1]CodingMate – your AI writes your chips, live[/h1]
+
+Ask your AI app for an Expression 2 or Starfall chip and watch it type the code into your in-game editor. Place the chip, try it, and if something breaks just say "there are errors": your AI already has the error log.
+
+[h2]Connect in one click[/h2]
+[olist]
+[*]Open the E2 or Starfall editor. A small robot peeks up in the bottom-right corner.
+[*]Click the robot and press [b]Copy[/b].
+[*]Paste it into your AI app. It downloads CodingMate's helper from GitHub and sets itself up.
+[*]Open a new chat in your AI app. The robot wakes up and shows which app is connected.
+[/olist]
+CodingMate is made for [b]Claude Code[/b]. Other AI apps that support MCP tools and can run commands on your PC should work too. If Node.js is missing, your AI installs it.
+
+[h2]What your AI can do[/h2]
+[list]
+[*]Open the E2 and Starfall editors and type new code into a new tab, with a fast typing animation
+[*]Fix code in place: only the changed lines get retyped
+[*]Read what's in your editor tabs, so you can write something and say "fix this"
+[*]Check that the code compiles, and read your chips' errors and prints
+[*]Load new code onto chips [b]you[/b] already placed, so "fix it" restarts your chip with the fix
+[/list]
+It never spawns anything, can't run Lua, and can't touch anyone else's chips.
+
+[h2]What you need[/h2]
+[list]
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=160250458]Wiremod[/url] for Expression 2, and/or [url=https://github.com/thegrb93/StarfallEx]StarfallEx[/url] for Starfall
+[*]An AI app on the same PC as Garry's Mod (Windows, macOS or Linux)
+[/list]
+
+[h2]Where it works[/h2]
+In singleplayer, in a game you host, and on servers that have CodingMate installed. GMod only runs the Lua a server sends you, so on other servers it stays off. Each player only sees errors from their own chips.
+
+[h2]Settings (console)[/h2]
+[list]
+[*][b]codingmate_icon 0[/b] hides the robot
+[*][b]codingmate_hud 0[/b] hides the "new errors" note
+[*][b]codingmate_typing 0[/b] puts code in instantly instead of typing it
+[/list]
+
+[h2]Source and manual setup[/h2]
+[url=https://github.com/DexSir/codingmate]github.com/DexSir/codingmate[/url]

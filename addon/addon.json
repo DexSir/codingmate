@@ -1,0 +1,8 @@
+{
+	"title": "CodingMate – AI coder for E2 & Starfall",
+	"type": "tool",
+	"tags": ["build", "fun"],
+	"ignore": [
+		"lua/codingmate/tests/*"
+	]
+}
