@@ -18,6 +18,7 @@ CodingMate is made for [b]Claude Code[/b]. Other AI apps that support MCP tools 
 [*]Read what's in your editor tabs, so you can write something and say "fix this"
 [*]Check that the code compiles, and read your chips' errors and prints
 [*]Load new code onto chips [b]you[/b] already placed, so "fix it" restarts your chip with the fix
+[*]Look up the E2 and Starfall functions your game really has, the server's extensions included, and read built-in guides to both languages, so it doesn't guess names
 [/list]
 It never spawns anything, has no "run any Lua" tool, and can't touch anyone else's chips.
 
