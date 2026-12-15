@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- Section header: GET STARTED. Built into a PNG by scripts/build-page-images.ps1. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1260x140">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+</head>
+<body data-fonts="Bangers">
+<div class="pic strip" style="--bg: var(--red); --dot: rgba(0,0,0,.22)">
+  <div class="dots"></div>
+  <svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg>
+  <div class="pop label">GET STARTED</div>
+  <div class="frame"></div>
+</div>
+<script>
+var I = K.INK;
+// The robot waves hello.
+K.draw(
+  K.burst(1100, 96, 12, 104, 74, '#ffe135') +
+  K.bubble({ x: 868, y: 28, w: 124, h: 66, lines: ['HI!'], size: 46, cls: '', tail: [958, 1014, 92] }) +
+  K.robot({ x: 1036, y: 26, s: 0.4, eyes: 'happy', mouth: 'smile' }) +
+  `<path d="M1198,34 q16,10 18,30 M1214,20 q24,16 26,46" fill="none" stroke="${I}" stroke-width="6" stroke-linecap="round"/>` +
+  K.mitt(1186, 62, 19)
+);
+</script>
+</body>
+</html>

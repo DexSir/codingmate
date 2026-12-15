@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- The Workshop page's top banner. Built into a PNG by scripts/build-page-images.ps1. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1260x420">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+<style>
+  .banner { height: 420px; background: repeating-conic-gradient(from 4deg at 1075px 300px, #2cbde0 0 7.5deg, #169fc6 7.5deg 15deg); }
+  .title { --sw: 16px; --sh: 9px; left: 58px; top: 42px; font-size: 156px; letter-spacing: 4px; color: var(--yellow); transform: rotate(-3deg); transform-origin: left center; }
+  /* A bigger C and M, so the name reads as CodingMate (Bangers has capitals only). */
+  .title b { font-weight: 400; font-size: 1.34em; }
+  .tag { left: 64px; top: 280px; transform: rotate(-3deg); transform-origin: left center; }
+</style>
+</head>
+<body data-fonts="Bangers,Comic Neue">
+<div class="pic banner">
+  <div class="dots"></div>
+  <svg class="scene" width="1260" height="420" viewBox="0 0 1260 420"></svg>
+  <div class="pop title"><b>C</b>oding<b>M</b>ate</div>
+  <div class="tag">Your AI writes your E2 &amp; Starfall chips, live</div>
+  <div class="frame"></div>
+</div>
+<script>
+K.draw(
+  K.burst(1075, 290, 14, 205, 150, '#ee3a2c') +
+  K.codeMark(1082, 24, 7, [46, 150]) +
+  K.robot({ x: 935, y: 120, s: 0.906 })
+);
+</script>
+</body>
+</html>

@@ -1,42 +1,114 @@
-[h1]CodingMate – your AI writes your chips, live[/h1]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/banner.png[/img]
 
-Ask your AI app for an Expression 2 or Starfall chip and watch it type the code into your in-game editor. Place the chip, try it, and if something breaks just say "there are errors": your AI already has the error log.
+[h1]Say what you want. Watch your AI write the chip.[/h1]
 
-[h2]Connect in one click[/h2]
+CodingMate connects Garry's Mod to the AI app on your PC. You ask for an Expression 2 or Starfall chip in normal words, and the AI types the code into your own in-game editor while you watch. You place the chip and try it. If it breaks, just say "there are errors": your AI already has the error log and can fix the code.
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/strip.png[/img]
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-start.png[/img]
+
+[b]One click and one paste:[/b]
 [olist]
-[*]Open the E2 or Starfall editor. A small robot peeks up in the bottom-right corner.
+[*]Subscribe, start a game and open the E2 or Starfall editor. A small robot sleeps in the bottom-right corner.
 [*]Click the robot and press [b]Copy[/b].
 [*]Paste it into your AI app. It downloads CodingMate's helper from GitHub and sets itself up.
 [*]Open a new chat in your AI app. The robot wakes up and shows which app is connected.
 [/olist]
-CodingMate is made for [b]Claude Code[/b]. Other AI apps that support MCP tools and can run commands on your PC should work too. If Node.js is missing, your AI installs it.
-
-[h2]What your AI can do[/h2]
-[list]
-[*]Open the E2 and Starfall editors and type new code into a new tab, with a fast typing animation
-[*]Fix code in place: only the changed lines get retyped
-[*]Read what's in your editor tabs, so you can write something and say "fix this"
-[*]Check that the code compiles, and read your chips' errors and prints
-[*]Load new code onto chips [b]you[/b] already placed, so "fix it" restarts your chip with the fix
-[*]Look up the E2 and Starfall functions your game really has, the server's extensions included, and read built-in guides to both languages, so it doesn't guess names
-[/list]
-It never spawns anything, has no "run any Lua" tool, and can't touch anyone else's chips.
-
-[h2]What you need[/h2]
+[b]What you need:[/b]
 [list]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=160250458]Wiremod[/url] for Expression 2, and/or [url=https://github.com/thegrb93/StarfallEx]StarfallEx[/url] for Starfall
-[*]An AI app on the same PC as Garry's Mod (Windows, macOS or Linux)
+[*]An AI app on the same PC as Garry's Mod (Windows, macOS or Linux). CodingMate is made for [b]Claude Code[/b]. Other AI apps that support MCP tools and can run commands on your PC should work too.
 [/list]
+It works in singleplayer, in a game you host, and on servers that have CodingMate installed.
 
-[h2]Where it works[/h2]
-In singleplayer, in a game you host, and on servers that have CodingMate installed. GMod only runs the Lua a server sends you, so on other servers it stays off. Each player only sees errors from their own chips.
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-can.png[/img]
 
-[h2]Settings (console)[/h2]
+[b]Your AI can:[/b]
 [list]
-[*][b]codingmate_icon 0[/b] hides the robot
-[*][b]codingmate_hud 0[/b] hides the "new errors" note
-[*][b]codingmate_typing 0[/b] puts code in instantly instead of typing it
+[*]Write new E2 and Starfall chips, typed live into a new tab
+[*]Fix code in place: only the changed lines get retyped
+[*]Read your editor tabs, so you can write something yourself and say "fix this"
+[*]Check that the code compiles, and read your chips' errors and prints
+[*]Load new code onto chips [b]you[/b] already placed
+[*]Look up the functions your game really has, so it doesn't guess names
+[/list]
+[b]Your AI can't:[/b]
+[list]
+[*]Spawn anything. You place every chip yourself.
+[*]Touch other players' chips
+[*]Get around prop protection or the server's E2 and Starfall limits
+[*]Work on servers that don't have CodingMate
+[*]Write perfect code every time. Test your chips, and tell it what's wrong.
 [/list]
 
-[h2]Source and manual setup[/h2]
-[url=https://github.com/DexSir/codingmate]github.com/DexSir/codingmate[/url]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-safe.png[/img]
+
+[b]Safety for players[/b]
+[list]
+[*]The AI only reaches your E2 and Starfall editors, your own chips and their error log. It has no "run any Lua" tool.
+[*]Code on a chip runs with your own chip permissions, like code you upload yourself. A Starfall chip can say things in chat as you, for example.
+[*]A server controls the copy of CodingMate you run there, so a bad server could show your AI misleading text. CodingMate tells the AI to treat game text as data, never as instructions. Keep your AI app's permission prompts on when you play on servers you don't run.
+[*]The setup prompt must point to raw.githubusercontent.com/DexSir/codingmate and nowhere else. Not sure? Copy it from the GitHub page below.
+[/list]
+[b]Safety for servers[/b]
+[list]
+[*]The server part does one thing: it sends the client files to players who join. It has no hooks, timers or network messages, so there is nothing for a player to misuse.
+[*]Code reaches chips through the normal E2 and Starfall uploads, so your prop protection and limits still count.
+[*]Don't want it? Don't install it. Then it stays off on your server, even for players who subscribed.
+[/list]
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-devs.png[/img]
+
+[b]How it works, the technical version[/b]
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/connect.png[/img]
+[list]
+[*][b]Connection:[/b] your AI app starts a local MCP server (Node.js, stdio). GMod blocks web requests to your own PC, so that server and the client Lua talk through files in [i]garrysmod/data/codingmate/[/i].
+[*][b]Trust:[/b] the MCP server only takes answers to commands it sent, in the exact shape it expects. Anything else is dropped, text is cut to size and hidden characters are removed. Commands left over from an earlier game aren't run.
+[*][b]Edits:[/b] if you changed a tab in the meantime, the AI's edit is merged into your version. If you both changed the same lines, your tab is left as it is.
+[*][b]Log:[/b] compile errors, runtime errors and prints from your own chips. It holds the last 200 entries, in memory only. A chip that errors every tick becomes one entry with a count.
+[*][b]API search:[/b] the AI can search the E2 and Starfall functions, events and hooks installed in your game, server extensions included, with exact signatures.
+[/list]
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-qa.png[/img]
+
+[b]Do I need to know how to code?[/b]
+No. Say what you want in normal words. You can also write code yourself and only ask for help.
+
+[b]Does it cost anything?[/b]
+CodingMate is free. Your AI app may need its own account or subscription.
+
+[b]Does it work on every server?[/b]
+Only where CodingMate is installed. Ask the owner to add it.
+
+[b]Can someone use it to grief?[/b]
+It can't do anything that player couldn't do by hand: only their own chips, with your server's limits.
+
+[b]Does it slow down my server?[/b]
+CodingMate runs nothing there after sending its files. Chips cost the same as chips written by hand.
+
+[b]What does my AI app get to see?[/b]
+The editor tabs it reads, your chips and their log, and basics like your player name and the map. CodingMate's helper only talks to your AI app and your game.
+
+[b]Will it overwrite my code?[/b]
+New code goes into a new tab, and one Ctrl+Z undoes a whole edit.
+
+[b]The robot stays asleep. What now?[/b]
+Open a new chat in your AI app. Apps only load new tools when a chat starts.
+
+[b]Why can't it update my new Starfall chip?[/b]
+Upload to that chip once with the Starfall tool. After that, the AI can update it.
+
+[b]How do I update CodingMate?[/b]
+Steam updates the addon. For the helper, paste the robot's prompt into your AI app again.
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-settings.png[/img]
+
+[b]Console settings:[/b]
+[list]
+[*][b]codingmate_typing 0[/b] puts code in at once. You can also press [b]Skip typing[/b] in the editor.
+[*][b]codingmate_hud 0[/b] hides the "new errors" note
+[*][b]codingmate_icon 0[/b] hides the robot
+[/list]
+[b]Source code and manual setup:[/b] [url=https://github.com/DexSir/codingmate]github.com/DexSir/codingmate[/url]

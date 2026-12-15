@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!-- The four-panel comic that explains CodingMate: you ask, it types, you place the chip,
+     it fixes errors. The E2 lines are from workshop/demo/rainbow_orbit.txt.
+     Built into a PNG by scripts/build-page-images.ps1. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1260x690">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+<style>
+  .page { height: 690px; background: var(--cream); }
+  .panel { position: absolute; width: 600px; height: 315px; box-sizing: border-box; border: 7px solid var(--ink); overflow: hidden; box-shadow: 8px 8px 0 var(--ink); }
+  .panel svg { position: absolute; left: 0; top: 0; }
+  .p1 { left: 20px; top: 20px; background: repeating-conic-gradient(from 0deg at 120px 220px, #2cbde0 0 9deg, #169fc6 9deg 18deg); }
+  .p2 { left: 640px; top: 20px; background: var(--yellow); --dot: rgba(255,143,31,.55); }
+  .p3 { left: 20px; top: 355px; background: #a5e6f7; }
+  .p4 { left: 640px; top: 355px; background: var(--red); --dot: rgba(0,0,0,.2); }
+  .panel .dots { --dot-dir: 250deg; --dot-end: 75%; }
+  .cap { position: absolute; left: -7px; top: -7px; background: #fff; border: 7px solid var(--ink); padding: 5px 18px 3px 8px; white-space: nowrap;
+    font: 400 40px/1.1 "Bangers", Impact, sans-serif; letter-spacing: 2px; color: var(--ink); }
+  .cap b { display: inline-block; font-weight: 400; background: var(--red); color: #fff; min-width: 38px; text-align: center; margin-right: 10px; padding: 0 2px; border: 5px solid var(--ink); border-radius: 50%; }
+</style>
+</head>
+<body data-fonts="Bangers,Comic Neue">
+<div class="pic page">
+  <div class="panel p1"><div class="dots"></div><svg id="s1" width="586" height="301" viewBox="0 0 586 301"></svg><div class="cap"><b>1</b>You ask</div></div>
+  <div class="panel p2"><div class="dots"></div><svg id="s2" width="586" height="301" viewBox="0 0 586 301"></svg><div class="cap"><b>2</b>It types</div></div>
+  <div class="panel p3"><svg id="s3" width="586" height="301" viewBox="0 0 586 301"></svg><div class="cap"><b>3</b>You place the chip</div></div>
+  <div class="panel p4"><div class="dots"></div><svg id="s4" width="586" height="301" viewBox="0 0 586 301"></svg><div class="cap"><b>4</b>It fixes errors</div></div>
+  <div class="frame"></div>
+</div>
+<script>
+var I = K.INK;
+
+// 1 You ask: the player says what they want; the robot listens.
+K.draw(
+  K.player({ x: 30, y: 116, s: 0.95, mouth: 'talk' }) +
+  K.bubble({ x: 236, y: 70, w: 328, h: 112, lines: ['Make me a ring of', 'rainbow balls!'], size: 34, tail: [276, 212, 226] }) +
+  K.robot({ x: 440, y: 190, s: 0.42, eyes: 'wide', dx: -6 }),
+  '#s1');
+
+// 2 It types: the first lines of rainbow_orbit.txt in an editor window, the robot in its corner.
+var CODE = [
+  [['#f0d85a', '@name CodingMate demo - rainbow orbit']],
+  [['#f0d85a', '@persist '], ['#8be28b', 'Angle']],
+  [],
+  [['#8be28b', 'Angle'], ['#e6e6e6', ' = '], ['#ff9d8a', '0']],
+  [['#7db7ff', 'for'], ['#e6e6e6', ' ('], ['#8be28b', 'I'], ['#e6e6e6', ' = '], ['#ff9d8a', '1'], ['#e6e6e6', ', '], ['#ff9d8a', '8'], ['#e6e6e6', ') {']],
+  [['#b8a6ff', '    holoCreate'], ['#e6e6e6', '('], ['#8be28b', 'I'], ['#e6e6e6', ')']],
+  [['#b8a6ff', '    holoModel'], ['#e6e6e6', '('], ['#8be28b', 'I'], ['#e6e6e6', ', '], ['#a9a9a9', '"hq_sphere"'], ['#e6e6e6', ')']],
+  [['#b8a6ff', '    holoScale'], ['#e6e6e6', '('], ['#8be28b', 'I'], ['#e6e6e6', ', '], ['#b8a6ff', 'vec'], ['#e6e6e6', '('], ['#ff9d8a', '0.6'], ['#e6e6e6', '))']],
+];
+var ed = `<rect x="30" y="70" width="432" height="260" fill="${I}"/>` +
+  `<rect x="22" y="62" width="432" height="260" fill="#1d1e23" stroke="${I}" stroke-width="6"/>` +
+  `<rect x="25" y="65" width="426" height="30" fill="#3a3c45"/><rect x="25" y="65" width="150" height="30" fill="#1d1e23"/>` +
+  `<text class="code" x="36" y="86" font-size="16" fill="#cfcfcf">rainbow orbit</text>` +
+  `<rect x="25" y="95" width="30" height="230" fill="#2a2b31"/>`;
+CODE.forEach(function (line, n) {
+  var y = 120 + n * 23.5, col = 0;
+  ed += `<text class="code" x="50" y="${y}" font-size="15" fill="#8d8f98" text-anchor="end">${n + 1}</text><text class="code" x="62" y="${y}" font-size="18" xml:space="preserve">`;
+  line.forEach(function (t) { ed += `<tspan fill="${t[0]}">${t[1]}</tspan>`; col += t[1].length; });
+  ed += '</text>';
+  if (n === CODE.length - 1) ed += `<rect x="${62 + col * 9.9 + 2}" y="${y - 16}" width="10" height="21" fill="#fff"/>`;
+});
+K.draw(
+  ed +
+  K.pop('TAP', 470, 104, { size: 40, fill: '#fff', rot: -10 }) +
+  K.pop('TAP!', 500, 150, { size: 40, fill: '#fff', rot: 8 }) +
+  K.robot({ x: 436, y: 170, s: 0.44, eyes: 'open', dx: -9, dy: 4 }) +
+  `<path d="M392,236 l-12,-12 M410,226 l-4,-16 M428,228 l6,-14" stroke="${I}" stroke-width="5" stroke-linecap="round"/>` +
+  K.mitt(416, 256, 17) + K.mitt(452, 284, 17),
+  '#s2');
+
+// 3 You place the chip: the player's hand sets it down, and eight coloured balls circle it.
+var balls = '', back = '', cx = 356, cy = 150;
+for (var i = 0; i < 8; i++) {
+  var a = (i * 45 + 22) * Math.PI / 180, x = cx + Math.cos(a) * 186, y = cy + Math.sin(a) * 46, r = 17 + Math.sin(a) * 4;
+  var b = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="hsl(${i * 45}, 95%, 55%)" stroke="${I}" stroke-width="5"/>` +
+    `<circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.25).toFixed(1)}" fill="#fff" opacity=".8"/>`;
+  if (Math.sin(a) < 0) back += b; else balls += b;
+}
+K.draw(
+  `<rect x="0" y="218" width="586" height="90" fill="#ffd08a"/><path d="M0,218 H586" stroke="${I}" stroke-width="6"/>` +
+  `<ellipse cx="${cx}" cy="${cy}" rx="186" ry="46" fill="none" stroke="${I}" stroke-width="4" stroke-dasharray="4 12" stroke-linecap="round" opacity=".55"/>` +
+  back +
+  `<path d="M${cx},218 V150" stroke="#fff" stroke-width="5" stroke-dasharray="3 9" stroke-linecap="round" opacity=".9"/>` +
+  `<ellipse cx="${cx + 4}" cy="262" rx="62" ry="12" fill="rgba(0,0,0,.25)"/>` +
+  // the chip: a dark package with gold legs and a small green light
+  [-30, -10, 10, 30].map(function (d) { return `<rect x="${cx + d - 5}" y="246" width="10" height="16" fill="#f0c44a" stroke="${I}" stroke-width="4"/>`; }).join('') +
+  `<rect x="${cx - 46}" y="216" width="92" height="36" rx="7" fill="#2a2b31" stroke="${I}" stroke-width="6"/>` +
+  `<circle cx="${cx + 28}" cy="234" r="7" fill="#34c759" stroke="${I}" stroke-width="3"/>` +
+  `<rect x="${cx - 34}" y="228" width="34" height="6" rx="3" fill="#6d7080"/>` +
+  balls +
+  // the player's arm and hand, coming in from the left
+  `<path d="M-20,300 L178,262" stroke="${I}" stroke-width="66" stroke-linecap="round"/>` +
+  `<path d="M224,250 L284,240" stroke="${I}" stroke-width="34" stroke-linecap="round"/>` +
+  `<circle cx="208" cy="254" r="38" fill="${I}"/><path d="M204,232 L214,206" stroke="${I}" stroke-width="32" stroke-linecap="round"/>` +
+  `<path d="M-20,300 L170,263" stroke="#ff8f1f" stroke-width="52" stroke-linecap="butt"/>` +
+  `<path d="M168,236 L176,292" stroke="${I}" stroke-width="7"/>` +
+  `<path d="M224,250 L284,240" stroke="#ffcfa3" stroke-width="21" stroke-linecap="round"/>` +
+  `<path d="M204,232 L214,206" stroke="#ffcfa3" stroke-width="19" stroke-linecap="round"/>` +
+  `<circle cx="208" cy="254" r="31" fill="#ffcfa3"/>` +
+  `<path d="M222,268 q14,8 26,0 M226,282 q10,6 20,-2" fill="none" stroke="${I}" stroke-width="5" stroke-linecap="round"/>` +
+  K.pop('CLICK!', 440, 290, { size: 38, fill: '#ffe135', rot: -6 }),
+  '#s3');
+
+// 4 It fixes errors: the player reports them, the robot turns the red line green.
+function codeBar(y, color, text, mark) {
+  return `<rect x="187" y="${y + 6}" width="270" height="46" rx="8" fill="${I}"/>` +
+    `<rect x="180" y="${y}" width="270" height="46" rx="8" fill="#1d1e23" stroke="${I}" stroke-width="6"/>` +
+    `<rect x="183" y="${y + 3}" width="14" height="40" fill="${color}"/>` +
+    `<text class="code" x="208" y="${y + 33}" font-size="28" font-weight="700" fill="${color}">${text}</text>` +
+    `<circle cx="450" cy="${y + 2}" r="19" fill="${color}" stroke="${I}" stroke-width="5"/>` +
+    `<path d="${mark}" transform="translate(450,${y + 2})" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+K.draw(
+  K.player({ x: 12, y: 152, s: 0.8, mouth: 'shout' }) +
+  K.bubble({ x: 20, y: 66, w: 312, h: 62, lines: ['There are errors!'], size: 32, tail: [96, 104, 158] }) +
+  codeBar(150, '#ff6b5e', 'holoCreate(I', 'M-8,-8 L8,8 M8,-8 L-8,8') +
+  `<path d="M314,204 V218" stroke="${I}" stroke-width="16" stroke-linecap="round"/><path d="M296,214 L314,236 L332,214Z" fill="#fff" stroke="${I}" stroke-width="6" stroke-linejoin="round"/><path d="M314,204 V216" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` +
+  codeBar(242, '#5fe08a', 'holoCreate(I)', 'M-9,1 L-3,8 L9,-7') +
+  K.bubble({ x: 436, y: 72, w: 134, h: 60, lines: ['On it!'], size: 34, tail: [530, 552, 180] }) +
+  K.robot({ x: 464, y: 180, s: 0.42, eyes: 'wink', mouth: 'smile' }),
+  '#s4');
+</script>
+</body>
+</html>

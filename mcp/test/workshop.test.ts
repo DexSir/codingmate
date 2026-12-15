@@ -86,3 +86,45 @@ test("the description doesn't claim the AI can't run any Lua (Starfall chips are
   expect(text).not.toContain("can't run Lua");
   expect(text, "the same wording as the README").toContain('no "run any Lua" tool');
 });
+
+// The pictures on the Workshop page are files in workshop/page/, loaded from GitHub.
+const PAGE_BASE = "https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/";
+const description = () => fs.readFileSync(path.join(root, "workshop", "description.txt"), "utf8");
+
+test("the description fits on Steam, with room for later edits", () => {
+  // Steam's own limit is 8,000 characters.
+  expect(Buffer.byteLength(description(), "utf8")).toBeLessThanOrEqual(7000);
+});
+
+test("every picture in the description exists and fits the page", () => {
+  const urls = [...description().matchAll(/\[img\](.*?)\[\/img\]/gs)].map((m) => m[1]);
+  expect(urls.length, "the banner, the strip, 6 headers and the dev picture").toBeGreaterThanOrEqual(9);
+  expect(new Set(urls).size, "no picture twice").toBe(urls.length);
+  for (const url of urls) {
+    expect(url.startsWith(PAGE_BASE), `${url} is in this repo`).toBe(true);
+    const name = url.slice(PAGE_BASE.length);
+    expect(name).toMatch(/^[a-z0-9-]+\.(png|gif)$/);
+    const file = path.join(root, "workshop", "page", name);
+    expect(fs.existsSync(file), `workshop/page/${name} exists`).toBe(true);
+    if (!name.endsWith(".png")) continue;
+    const png = fs.readFileSync(file);
+    expect(png.toString("latin1", 1, 4), `${name} is a PNG`).toBe("PNG");
+    expect(png.readUInt32BE(16), `${name} is twice as wide as Steam shows it`).toBe(1260);
+    expect(png.length, `${name} loads fast`).toBeLessThan(400 * 1024);
+  }
+});
+
+test("the description's BBCode tags are all closed, in order", () => {
+  const open: string[] = [];
+  for (const [tag, slash, name] of description().matchAll(/\[(\/?)([a-z0-9]+|\*)(?:=[^\]]*)?\]/g)) {
+    if (name === "*") expect(["list", "olist"], `${tag} is in a list`).toContain(open.at(-1));
+    else if (slash) expect(open.pop(), `${tag} closes the last open tag`).toBe(name);
+    else open.push(name);
+  }
+  expect(open, "tags left open").toEqual([]);
+});
+
+test("the setup download leaves the page's pictures out", () => {
+  const lines = fs.readFileSync(path.join(root, ".gitattributes"), "utf8").split(/\r?\n/);
+  expect(lines).toContain("workshop/page export-ignore");
+});

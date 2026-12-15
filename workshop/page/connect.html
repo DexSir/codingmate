@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- For developers: how CodingMate's parts connect. The first four run on the player's own
+     PC; the game server only gets normal chip uploads from the player's game, so no arrow
+     may link it to the files, the MCP server or the AI app.
+     Built into a PNG by scripts/build-page-images.ps1. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1260x414">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script src="kit.js"></script>
+<style>
+  .page { height: 414px; background: var(--cream); }
+  .page .dots { --dot: rgba(255,143,31,.35); --dot-dir: 270deg; --dot-end: 40%; }
+</style>
+</head>
+<body data-fonts="Bangers,Comic Neue">
+<div class="pic page">
+  <div class="dots"></div>
+  <svg class="scene" width="1260" height="414" viewBox="0 0 1260 414"></svg>
+  <div class="frame"></div>
+</div>
+<script>
+var I = K.INK, W = 196, TOP = 112, H = 264;
+
+// One part: a white card with a small drawing, a title and a few plain lines.
+// lines: strings, or [string] for monospace.
+function card(x, fill, icon, title, lines) {
+  var cx = x + W / 2, s = `<rect x="${x + 8}" y="${TOP + 8}" width="${W}" height="${H}" rx="14" fill="${I}"/>` +
+    `<rect x="${x}" y="${TOP}" width="${W}" height="${H}" rx="14" fill="${fill}" stroke="${I}" stroke-width="6"/>` +
+    `<g transform="translate(${cx},${TOP + 54})">${icon}</g>`;
+  var y = TOP + 134;
+  title.forEach(function (t) { s += `<text x="${cx}" y="${y}" font-size="32" letter-spacing="1" text-anchor="middle" fill="${I}">${t}</text>`; y += 38; });
+  y += 2;
+  lines.forEach(function (l) {
+    var mono = Array.isArray(l);
+    s += `<text class="${mono ? 'code' : 'say'}" x="${cx}" y="${y}" font-size="28" ${mono ? 'font-weight="700"' : ''} text-anchor="middle" fill="${I}">${mono ? l[0] : l}</text>`;
+    y += 32;
+  });
+  return s;
+}
+// A two-way arrow between two cards, centred on x.
+function both(x, y) {
+  var d = `M${x - 34},${y} l22,-22 v12 h24 v-12 l22,22 l-22,22 v-12 h-24 v12Z`;
+  return `<path d="${d}" transform="translate(4,4)" fill="${I}"/><path d="${d}" fill="#ffe135" stroke="${I}" stroke-width="5" stroke-linejoin="round"/>`;
+}
+// A one-way arrow from x0 to x1.
+function oneWay(x0, x1, y) {
+  var d = `M${x0},${y - 11} H${x1 - 26} v-13 l26,24 l-26,24 v-13 H${x0}Z`;
+  return `<path d="${d}" transform="translate(4,4)" fill="${I}"/><path d="${d}" fill="#ee3a2c" stroke="${I}" stroke-width="5" stroke-linejoin="round"/>`;
+}
+
+var chat = `<rect x="-40" y="-30" width="80" height="52" rx="12" fill="#2cbde0" stroke="${I}" stroke-width="6"/><path d="M-18,20 l-6,18 l22,-18Z" fill="#2cbde0" stroke="${I}" stroke-width="6" stroke-linejoin="round"/><path d="M-16,19 h14" stroke="#2cbde0" stroke-width="7"/><path d="M-22,-12 h44 M-22,4 h28" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`;
+var term = `<rect x="-42" y="-30" width="84" height="60" rx="8" fill="#1d1e23" stroke="${I}" stroke-width="6"/><path d="M-24,-10 l14,11 l-14,11 M0,14 h22" fill="none" stroke="#5fe08a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+var folder = `<path d="M-42,-26 h30 l10,12 h44 v44 h-84Z" fill="#ffe135" stroke="${I}" stroke-width="6" stroke-linejoin="round"/><path d="M-42,-4 h84" stroke="${I}" stroke-width="5"/>`;
+var game = `<rect x="-46" y="-32" width="92" height="58" rx="8" fill="#7d55e6" stroke="${I}" stroke-width="6"/><path d="M-14,36 h28 M0,26 v10" stroke="${I}" stroke-width="7" stroke-linecap="round"/>` +
+  `<svg x="6" y="-16" width="40" height="40" viewBox="0 0 320 320" overflow="hidden">${K.robot({})}</svg>`;
+var rack = [-30, 2].map(function (y) { return `<rect x="-42" y="${y}" width="84" height="28" rx="7" fill="#cfd6dc" stroke="${I}" stroke-width="6"/><circle cx="-26" cy="${y + 14}" r="5" fill="#34c759" stroke="${I}" stroke-width="2.5"/><path d="M-8,${y + 14} h36" stroke="${I}" stroke-width="5" stroke-linecap="round"/>`; }).join('');
+
+var X = [44, 280, 516, 752, 1044], mid = TOP + 54;
+K.draw(
+  // the frame around everything that runs on the player's own PC
+  `<rect x="20" y="62" width="952" height="332" rx="18" fill="#bfeaf7" stroke="${I}" stroke-width="6" stroke-dasharray="20 12"/>` +
+  `<rect x="46" y="28" width="196" height="58" rx="10" fill="${I}" transform="translate(6,6)"/>` +
+  `<rect x="46" y="28" width="196" height="58" rx="10" fill="#ffe135" stroke="${I}" stroke-width="6"/>` +
+  `<text x="144" y="72" font-size="44" letter-spacing="3" text-anchor="middle" fill="${I}">YOUR PC</text>` +
+  oneWay(X[3] + W - 2, X[4] + 2, mid) +
+  card(X[0], '#fff', chat, ['YOUR AI APP'], ['you ask', 'it here']) +
+  card(X[1], '#fff', term, ['MCP SERVER'], ['a program', 'on your PC', '(Node, stdio)']) +
+  card(X[2], '#fff', folder, ['FILES'], ['in GMod\'s', ['data/'], ['codingmate/']]) +
+  card(X[3], '#fff', game, ['CODINGMATE', 'IN YOUR GAME'], ['client Lua']) +
+  card(X[4], '#ffd9d4', rack, ['GAME SERVER'], ['gets normal', 'chip uploads', 'only']) +
+  both(X[0] + W + 22, mid) + both(X[1] + W + 22, mid) + both(X[2] + W + 22, mid)
+);
+</script>
+</body>
+</html>

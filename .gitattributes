@@ -1,0 +1,2 @@
+# Keeps the Workshop page's pictures out of the zip the setup prompt downloads.
+workshop/page export-ignore
