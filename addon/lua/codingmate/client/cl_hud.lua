@@ -1,5 +1,5 @@
--- On-screen note: "CodingMate: N new errors — tell your AI", bottom-right, while there are
--- unread errors in the log. Turn it off with codingmate_hud 0.
+-- On-screen note: "CodingMate: N new errors — tell your AI", bottom-right, for a few seconds
+-- after a new error. Turn it off with codingmate_hud 0.
 CodingMate = CodingMate or {}
 
 local cvHud = CreateClientConVar("codingmate_hud", "1", true, false, "CodingMate: show the 'new errors' note on screen")
@@ -29,10 +29,32 @@ function CodingMate.HudBoxSize(n)
 	return w + st.pad * 2, h + st.pad * 2
 end
 
+local SHOW_SECONDS, FADE_SECONDS = 6, 0.5
+
+--- Decides when the note is visible: from each new error, for SHOW_SECONDS and a short fade.
+function CodingMate.NewHudNote()
+	local lastCount, shownAt = 0, 0
+	local self = {}
+
+	--- How visible the note is, 0 to 1, with n unread errors at time `now` (seconds).
+	function self.Alpha(n, now)
+		if n > lastCount then shownAt = now end
+		lastCount = n
+		if n <= 0 then return 0 end
+		return math.Clamp((shownAt + SHOW_SECONDS + FADE_SECONDS - now) / FADE_SECONDS, 0, 1)
+	end
+
+	return self
+end
+
+local note = CodingMate.NewHudNote()
+
 hook.Add("HUDPaint", "CodingMate_Hud", function()
 	if not cvHud:GetBool() then return end
 	local n = unreadErrors()
-	if n <= 0 then return end
+	local alpha = note.Alpha(n, RealTime())
+	if alpha <= 0 then return end
 	local st = CodingMate.HudStyle
-	draw.WordBox(st.pad, ScrW() - 24, ScrH() - 140, CodingMate.HudText(n), st.font, st.bg, st.fg, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+	draw.WordBox(st.pad, ScrW() - 24, ScrH() - 140, CodingMate.HudText(n), st.font,
+		ColorAlpha(st.bg, st.bg.a * alpha), ColorAlpha(st.fg, st.fg.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 end)

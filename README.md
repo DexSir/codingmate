@@ -7,8 +7,8 @@ the code into the in-game editor. Then place the chip yourself. If something bre
 CodingMate has two parts:
 
 - **The GMod addon** (`addon/`). It drives the E2 and Starfall editors, catches your chips'
-  errors and prints, and shows a small "N new errors — tell your AI" note on screen. A small
-  robot in the editor's corner shows whether an AI app is connected.
+  errors and prints, and shows a small "N new errors — tell your AI" note on screen for a few
+  seconds. A small robot in the editor's corner shows whether an AI app is connected.
 - **The MCP server** (`mcp/`). Your AI app starts it. It talks to the addon through files in
   `garrysmod/data/codingmate/`, because GMod blocks web requests to your own PC. It needs
   no other GMod addon or MCP.
