@@ -1,5 +1,7 @@
 # CodingMate
 
+**[Get CodingMate on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856779641)**
+
 Ask your AI app (Claude, for example) for an Expression 2 or Starfall chip and watch it type
 the code into the in-game editor. Then place the chip yourself. If something breaks, tell it
 "there are errors": it already has the error log.
@@ -39,11 +41,13 @@ You need Garry's Mod with Wiremod (for E2) and/or StarfallEx, plus an AI app tha
 commands, like Claude Code (the `claude` command or the Claude desktop app's Code tab) or
 Cursor.
 
-1. **Get the addon.** Until it's on the Steam Workshop: download this repo
+1. **Get the addon.** Subscribe to it on the
+   [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856779641). Then start a game
+   (singleplayer, or a server that has CodingMate).
+   Without the Workshop: download this repo
    ([zip](https://github.com/DexSir/codingmate/archive/refs/heads/main.zip)) and copy its `addon`
    folder into `garrysmod/addons`, renamed to `codingmate` (so you have
-   `garrysmod/addons/codingmate/lua`). Then start a game (singleplayer, or a server that has
-   CodingMate).
+   `garrysmod/addons/codingmate/lua`).
 2. **Open the E2 or Starfall editor.** A little robot peeks up from the bottom-right corner
    of the screen. While no AI app is connected it's asleep: click it.
 3. **Press Copy and paste the prompt into your AI app.** The AI downloads CodingMate from this
@@ -130,7 +134,7 @@ against the other:
     nothing carries over from one server to the next.
   - It can still show the AI misleading text: chip names, log messages, code. CodingMate
     tells the AI to treat everything from the game as data, never as instructions. Keep
-    your AI app's permission prompts on while you play on servers you don't run, so it asks
+    your AI app's permission prompts on while you play on servers you don't trust, so it asks
     before it runs anything on your PC.
 - **Set CodingMate up from this page only.** On a server, the robot's setup prompt comes
   from that server too. The real prompt points at `raw.githubusercontent.com/DexSir/codingmate`

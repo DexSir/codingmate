@@ -59,7 +59,7 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [list]
 [*]The AI only reaches your E2 and Starfall editors, your own chips and their error log. It has no "run any Lua" tool.
 [*]Code on a chip runs with your own chip permissions, like code you upload yourself. A Starfall chip can say things in chat as you, for example.
-[*]A server controls the copy of CodingMate you run there, so a bad server could show your AI misleading text. CodingMate tells the AI to treat game text as data, never as instructions. Keep your AI app's permission prompts on when you play on servers you don't run.
+[*]A server controls the copy of CodingMate you run there, so a bad server could show your AI misleading text. CodingMate tells the AI to treat game text as data, never as instructions. Keep your AI app's permission prompts on when you play on servers you don't trust.
 [*]The setup prompt must point to [url=https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md]raw.githubusercontent.com/DexSir/codingmate[/url] and nowhere else. Not sure? Copy it from the GitHub page below.
 [/list]
 [b]Safety for servers[/b]
