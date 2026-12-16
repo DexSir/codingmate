@@ -148,6 +148,10 @@ test("the description asks for feedback and says where to leave it", () => {
   expect(last.match(/\[img\]|\[\/img\]/g), "it is the last section").toEqual(["[/img]"]);
 });
 
+test("the description speaks as one person: CodingMate has one creator", () => {
+  expect(description().match(/\b(we|us|our|ours)\b/gi)).toBeNull();
+});
+
 test("the description's BBCode tags are all closed, in order", () => {
   const open: string[] = [];
   for (const [tag, slash, name] of description().matchAll(/\[(\/?)([a-z0-9]+|\*)(?:=[^\]]*)?\]/g)) {

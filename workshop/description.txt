@@ -2,7 +2,7 @@
 
 [h1]Say what you want. Watch your AI write the chip.[/h1]
 
-AI is everywhere these days. It writes our emails, helps with homework and answers our dumbest questions at 3 AM. So why are you still carrying its code into Garry's Mod by hand?
+AI is everywhere these days. It writes emails, helps with homework and answers dumb questions at 3 AM. So why are you still carrying its code into Garry's Mod by hand?
 
 You know how it goes. Maybe you can't code, but you do know how to ask an AI. So you copy the code, paste it in and get an error. You copy the error, paste it back and get new code. Then you do it all again. And again.
 
@@ -123,8 +123,8 @@ Steam updates the addon. For the helper, paste the robot's prompt into your AI a
 
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-feedback.gif[/img]
 
-[b]Found a bug? Got an idea? Tell us![/b]
-We really want your feedback, good or bad. It helps us decide what to fix and add next.
+[b]Found a bug? Got an idea? Tell me![/b]
+I really want your feedback, good or bad. It helps me decide what to fix and add next.
 [list]
 [*][b]Bugs:[/b] what did you ask, what happened, any error?
 [*][b]Ideas:[/b] what should your AI be able to do next?
