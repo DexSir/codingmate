@@ -28,6 +28,8 @@ You know how it goes. Maybe you can't code, but you do know how to ask an AI. So
 [/list]
 It works in singleplayer, in a game you host, and on servers that have CodingMate installed.
 
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-snake.gif[/img]
+
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-can.gif[/img]
 
 [b]Your AI can:[/b]
@@ -84,8 +86,6 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 
 [b]Do I need to know how to code?[/b]
 No. But you can also write code yourself and only ask for help.
-
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-snake.gif[/img]
 
 [b]Does it cost anything?[/b]
 CodingMate is free. Your AI app may need its own account or subscription.
