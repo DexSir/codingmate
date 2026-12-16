@@ -2,7 +2,11 @@
 
 [h1]Say what you want. Watch your AI write the chip.[/h1]
 
-CodingMate connects Garry's Mod to the AI app on your PC. You ask for an Expression 2 or Starfall chip in normal words, and the AI types the code into your own in-game editor while you watch. You place the chip and try it. If it breaks, just say "there are errors": your AI already has the error log and can fix the code.
+AI is everywhere these days. It writes our emails, helps with homework and answers our dumbest questions at 3 AM. So why are you still carrying its code into Garry's Mod by hand?
+
+You know how it goes. Maybe you can't code, but you do know how to ask an AI. So you copy the code, paste it in and get an error. You copy the error, paste it back and get new code. Then you do it all again. And again.
+
+[b]CodingMate ends the back and forth.[/b] It connects Garry's Mod to the AI app on your PC. Ask for an Expression 2 or Starfall chip in normal words, and the AI types the code straight into your in-game editor while you watch. You place the chip and try it. If it breaks, just say "there are errors": your AI already has the error log and can fix the code.
 
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/engine.gif[/img]
 
@@ -79,7 +83,7 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-qa.png[/img]
 
 [b]Do I need to know how to code?[/b]
-No. Say what you want in normal words. You can also write code yourself and only ask for help.
+No. But you can also write code yourself and only ask for help.
 
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-xylophone.gif[/img]
 
