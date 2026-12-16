@@ -4,6 +4,8 @@
 
 CodingMate connects Garry's Mod to the AI app on your PC. You ask for an Expression 2 or Starfall chip in normal words, and the AI types the code into your own in-game editor while you watch. You place the chip and try it. If it breaks, just say "there are errors": your AI already has the error log and can fix the code.
 
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/engine.gif[/img]
+
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/strip.png[/img]
 
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-start.png[/img]
@@ -33,6 +35,9 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [*]Load new code onto chips [b]you[/b] already placed
 [*]Look up the functions your game really has, so it doesn't guess names
 [/list]
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-hologram.gif[/img]
+
 [b]Your AI can't:[/b]
 [list]
 [*]Spawn anything. You place every chip yourself.
@@ -49,7 +54,7 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [*]The AI only reaches your E2 and Starfall editors, your own chips and their error log. It has no "run any Lua" tool.
 [*]Code on a chip runs with your own chip permissions, like code you upload yourself. A Starfall chip can say things in chat as you, for example.
 [*]A server controls the copy of CodingMate you run there, so a bad server could show your AI misleading text. CodingMate tells the AI to treat game text as data, never as instructions. Keep your AI app's permission prompts on when you play on servers you don't run.
-[*]The setup prompt must point to raw.githubusercontent.com/DexSir/codingmate and nowhere else. Not sure? Copy it from the GitHub page below.
+[*]The setup prompt must point to [url=https://raw.githubusercontent.com/DexSir/codingmate/main/SETUP.md]raw.githubusercontent.com/DexSir/codingmate[/url] and nowhere else. Not sure? Copy it from the GitHub page below.
 [/list]
 [b]Safety for servers[/b]
 [list]
@@ -75,6 +80,8 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 
 [b]Do I need to know how to code?[/b]
 No. Say what you want in normal words. You can also write code yourself and only ask for help.
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-xylophone.gif[/img]
 
 [b]Does it cost anything?[/b]
 CodingMate is free. Your AI app may need its own account or subscription.

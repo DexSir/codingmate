@@ -93,12 +93,12 @@ const description = () => fs.readFileSync(path.join(root, "workshop", "descripti
 
 test("the description fits on Steam, with room for later edits", () => {
   // Steam's own limit is 8,000 characters.
-  expect(Buffer.byteLength(description(), "utf8")).toBeLessThanOrEqual(7000);
+  expect(Buffer.byteLength(description(), "utf8")).toBeLessThanOrEqual(7500);
 });
 
 test("every picture in the description exists and fits the page", () => {
   const urls = [...description().matchAll(/\[img\](.*?)\[\/img\]/gs)].map((m) => m[1]);
-  expect(urls.length, "the banner, the strip, 6 headers and the dev picture").toBeGreaterThanOrEqual(9);
+  expect(urls.length, "the banner, the strip, 6 headers, the dev picture and 3 GIFs").toBeGreaterThanOrEqual(12);
   expect(new Set(urls).size, "no picture twice").toBe(urls.length);
   for (const url of urls) {
     expect(url.startsWith(PAGE_BASE), `${url} is in this repo`).toBe(true);
@@ -106,7 +106,13 @@ test("every picture in the description exists and fits the page", () => {
     expect(name).toMatch(/^[a-z0-9-]+\.(png|gif)$/);
     const file = path.join(root, "workshop", "page", name);
     expect(fs.existsSync(file), `workshop/page/${name} exists`).toBe(true);
-    if (!name.endsWith(".png")) continue;
+    if (name.endsWith(".gif")) {
+      const gif = fs.readFileSync(file);
+      expect(gif.toString("latin1", 0, 6), `${name} is a GIF`).toBe("GIF89a");
+      expect(gif.readUInt16LE(6), `${name} is as wide as Steam shows it`).toBe(630);
+      expect(gif.length, `${name} loads in a few seconds`).toBeLessThan(4 * 1024 * 1024);
+      continue;
+    }
     const png = fs.readFileSync(file);
     expect(png.toString("latin1", 1, 4), `${name} is a PNG`).toBe("PNG");
     expect(png.readUInt32BE(16), `${name} is twice as wide as Steam shows it`).toBe(1260);
