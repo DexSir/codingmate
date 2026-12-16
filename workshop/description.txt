@@ -76,7 +76,7 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/connect.png[/img]
 [list]
 [*][b]Connection:[/b] your AI app starts a local MCP server (Node.js, stdio). GMod blocks web requests to your own PC, so that server and the client Lua talk through files in [i]garrysmod/data/codingmate/[/i].
-[*][b]Trust:[/b] the MCP server only takes answers to commands it sent, in the exact shape it expects. Anything else is dropped, text is cut to size and hidden characters are removed. Commands left over from an earlier game aren't run.
+[*][b]Trust:[/b] the MCP server only takes answers to commands it sent, in the exact shape it expects. Anything else is dropped, text is cut to size and hidden characters are removed.
 [*][b]Edits:[/b] if you changed a tab in the meantime, the AI's edit is merged into your version. If you both changed the same lines, your tab is left as it is.
 [*][b]Log:[/b] compile errors, runtime errors and prints from your own chips. It holds the last 200 entries, in memory only. A chip that errors every tick becomes one entry with a count.
 [*][b]API search:[/b] the AI can search the E2 and Starfall functions, events and hooks installed in your game, server extensions included, with exact signatures.
@@ -90,14 +90,11 @@ No. But you can also write code yourself and only ask for help.
 [b]Does it cost anything?[/b]
 CodingMate is free. Your AI app may need its own account or subscription.
 
-[b]Does it work on every server?[/b]
-Only where CodingMate is installed. Ask the owner to add it.
-
 [b]Can someone use it to grief?[/b]
 It can't do anything that player couldn't do by hand: only their own chips, with your server's limits.
 
 [b]Does it slow down my server?[/b]
-CodingMate runs nothing there after sending its files. Chips cost the same as chips written by hand.
+CodingMate runs nothing there after sending its files. Chips cost the same as handwritten ones.
 
 [b]What does my AI app get to see?[/b]
 The editor tabs it reads, your chips and their log, and basics like your player name and the map. CodingMate's helper only talks to your AI app and your game.
@@ -123,3 +120,13 @@ Steam updates the addon. For the helper, paste the robot's prompt into your AI a
 [*][b]codingmate_icon 0[/b] hides the robot
 [/list]
 [b]Source code and manual setup:[/b] [url=https://github.com/DexSir/codingmate]github.com/DexSir/codingmate[/url]
+
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-feedback.gif[/img]
+
+[b]Found a bug? Got an idea? Tell us![/b]
+We really want your feedback, good or bad. It helps us decide what to fix and add next.
+[list]
+[*][b]Bugs:[/b] what did you ask, what happened, any error?
+[*][b]Ideas:[/b] what should your AI be able to do next?
+[/list]
+Leave a comment below or open an issue on [url=https://github.com/DexSir/codingmate/issues]GitHub[/url].

@@ -106,9 +106,10 @@ test("the description doesn't claim the AI can't run any Lua (Starfall chips are
 const PAGE_BASE = "https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/";
 const description = () => fs.readFileSync(path.join(root, "workshop", "description.txt"), "utf8");
 
-test("the description fits on Steam, with room for later edits", () => {
-  // Steam's own limit is 8,000 characters.
-  expect(Buffer.byteLength(description(), "utf8")).toBeLessThanOrEqual(7500);
+test("the description fits on Steam", () => {
+  // Steam's limit is 8,000 characters, and it stores every line break as two.
+  const stored = description().replace(/\r?\n/g, "\r\n");
+  expect(Buffer.byteLength(stored, "utf8")).toBeLessThanOrEqual(7950);
 });
 
 test("every picture in the description exists and fits the page", () => {
@@ -138,6 +139,13 @@ test("every picture in the description exists and fits the page", () => {
 test("workshop/page/ holds no picture that the description doesn't use", () => {
   const files = fs.readdirSync(path.join(root, "workshop", "page")).filter((f) => /\.(png|gif|jpg)$/.test(f));
   expect(files.filter((f) => !description().includes(PAGE_BASE + f))).toEqual([]);
+});
+
+test("the description asks for feedback and says where to leave it", () => {
+  const last = description().slice(description().indexOf(`${PAGE_BASE}header-feedback.gif`));
+  expect(last, "bugs and ideas go to GitHub or the comments").toContain("[url=https://github.com/DexSir/codingmate/issues]");
+  expect(last).toContain("comment");
+  expect(last.match(/\[img\]|\[\/img\]/g), "it is the last section").toEqual(["[/img]"]);
 });
 
 test("the description's BBCode tags are all closed, in order", () => {
