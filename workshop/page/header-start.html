@@ -1,31 +1,29 @@
 <!DOCTYPE html>
-<!-- Section header: GET STARTED. Built into a PNG by scripts/build-page-images.ps1. -->
+<!-- Section header: GET STARTED. The robot waves hello.
+     Built into a GIF by scripts/build-page-images.py: ?t=0..1 draws that moment of its loop. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="size" content="1260x140">
+<meta name="loop" content="3000ms 30">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
-<link rel="stylesheet" href="kit.css">
-<script src="kit.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Carter+One&family=Nunito:wght@800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="theme/theme.css">
+<script src="theme/theme.js"></script>
 </head>
-<body data-fonts="Bangers">
-<div class="pic strip" style="--bg: var(--red); --dot: rgba(0,0,0,.22)">
-  <div class="dots"></div>
-  <svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg>
-  <div class="pop label">GET STARTED</div>
-  <div class="frame"></div>
-</div>
+<body>
+<div class="pic sky" style="width:1260px;height:140px"><svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg></div>
 <script>
-var I = K.INK;
-// The robot waves hello.
-K.draw(
-  K.burst(1100, 96, 12, 104, 74, '#ffe135') +
-  K.bubble({ x: 868, y: 28, w: 124, h: 66, lines: ['HI!'], size: 46, cls: '', tail: [958, 1014, 92] }) +
-  K.robot({ x: 1036, y: 26, s: 0.4, eyes: 'happy', mouth: 'smile' }) +
-  `<path d="M1198,34 q16,10 18,30 M1214,20 q24,16 26,46" fill="none" stroke="${I}" stroke-width="6" stroke-linecap="round"/>` +
-  K.mitt(1186, 62, 19)
-);
+// Still for most of the loop; the hand waves twice between 0.2 and 0.6.
+T.start(0.3, function (t) {
+  var x = 1090, w = T.win(t, 0.2, 0.6), a = Math.sin(w * 4 * Math.PI) * 22 * Math.sin(w * Math.PI), s = T.defs;
+  s += T.headerLight(x - 20);
+  s += T.die(T.bubble({ x: 890, y: 30, w: 118, h: 62, lines: ['Hi!'], size: 40, face: 'fat', tail: [984, 1022, 92] }), true);
+  s += T.die(T.robot({ x: x - 67, y: 6, s: 0.42, eyes: 'happy', mouth: 'smile', led: T.led(t, 1) }) +
+    `<g transform="rotate(${a.toFixed(1)} ${x + 62} 96)">${T.mitt(x + 86, 52, 16)}</g>`, true);
+  s += T.headerWords('GET STARTED');
+  T.draw(s);
+});
 </script>
 </body>
 </html>

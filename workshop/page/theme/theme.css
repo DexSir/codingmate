@@ -1,0 +1,14 @@
+/* The look shared by every Workshop picture: the sky from the profile picture, and stickers
+   on it. See README.md. Pages are built into pictures by scripts/build-page-images.py. */
+html, body { margin: 0; padding: 0; overflow: hidden; background: #1b2838; }
+
+/* Until theme.js has loaded every web font and drawn the picture, the page is solid magenta.
+   The build scripts refuse a magenta render, so fallback letters never get saved. */
+html:not(.fonts-ok)::before { content: ""; position: fixed; inset: 0; background: #f0f; z-index: 99999; }
+
+.pic { position: relative; overflow: hidden; }
+svg.scene { position: absolute; left: 0; top: 0; }
+
+/* The sky, stretched to the picture's shape. The same smooth picture everywhere, also in the
+   pictures that become GIFs: the GIF encoder dithers it. */
+.sky { background: url(background.png) center / 100% 100%; }

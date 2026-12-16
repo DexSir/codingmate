@@ -1,35 +1,29 @@
 <!DOCTYPE html>
-<!-- Section header: HOW SAFE IS IT?. Built into a PNG by scripts/build-page-images.ps1. -->
+<!-- Section header: HOW SAFE IS IT?. The robot stands behind a shield.
+     Built into a GIF by scripts/build-page-images.py: ?t=0..1 draws that moment of its loop. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="size" content="1260x140">
+<meta name="loop" content="3000ms 30">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
-<link rel="stylesheet" href="kit.css">
-<script src="kit.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Carter+One&family=Nunito:wght@800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="theme/theme.css">
+<script src="theme/theme.js"></script>
 </head>
-<body data-fonts="Bangers">
-<div class="pic strip" style="--bg: var(--blue); --dot: rgba(255,255,255,.3)">
-  <div class="dots"></div>
-  <svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg>
-  <div class="pop label">HOW SAFE IS IT?</div>
-  <div class="frame"></div>
-</div>
+<body>
+<div class="pic sky" style="width:1260px;height:140px"><svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg></div>
 <script>
-var I = K.INK;
-// The robot stands behind a shield.
-var shield = 'M0,-50 q26,16 52,14 v34 q0,40 -52,62 q-52,-22 -52,-62 v-34 q26,2 52,-14Z';
-K.draw(
-  K.burst(1106, 96, 12, 104, 74, '#ffe135') +
-  K.robot({ x: 1042, y: 26, s: 0.4, eyes: 'open', dx: -8 }) +
-  `<path d="${shield}" transform="translate(1016,90)" fill="${I}"/>` +
-  `<path d="${shield}" transform="translate(1010,84)" fill="#ee3a2c" stroke="${I}" stroke-width="7" stroke-linejoin="round"/>` +
-  `<path d="M0,-50 q26,16 52,14 v34 q0,40 -52,62Z" transform="translate(1010,84)" fill="#c22a1f"/>` +
-  `<path d="${shield}" transform="translate(1010,84)" fill="none" stroke="${I}" stroke-width="7" stroke-linejoin="round"/>` +
-  `<path d="M992,86 L1006,100 L1030,70" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` +
-  K.mitt(1058, 112, 16)
-);
+// Still for most of the loop; the robot pushes the shield forward once.
+T.start(0, function (t) {
+  var x = 1100, b = T.bump(t, 0.25, 0.6), s = T.defs;
+  s += T.headerLight(x - 20);
+  s += T.die(T.robot({ x: x - 67, y: 6, s: 0.42, eyes: b > 0.5 ? 'happy' : 'open', dx: -8, led: T.led(t, 1) }) +
+    `<g transform="translate(${Math.round(x - 84 - b * 12)},84) scale(${(0.84 + b * 0.12).toFixed(3)})">${T.shield()}</g>` +
+    T.mitt(Math.round(x - 40 - b * 12), 112, 13), true);
+  s += T.headerWords('HOW SAFE IS IT?');
+  T.draw(s);
+});
 </script>
 </body>
 </html>

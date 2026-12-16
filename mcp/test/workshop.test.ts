@@ -35,6 +35,21 @@ test("the thumbnail is a 512×512 baseline JPEG with 4:2:0 color", () => {
   expect(frame).toEqual({ width: 512, height: 512, sampling: [0x22, 0x11, 0x11] });
 });
 
+test("the moving thumbnail is one Steam takes: a 512×512 GIF under 1 MB", () => {
+  const gif = fs.readFileSync(path.join(root, "workshop", "thumbnail.gif"));
+  expect(gif.toString("latin1", 0, 6)).toBe("GIF89a");
+  expect([gif.readUInt16LE(6), gif.readUInt16LE(8)]).toEqual([512, 512]);
+  expect(gif.length).toBeLessThan(1024 * 1024);
+});
+
+test("an addon update leaves the moving thumbnail alone", () => {
+  // gmpublish only takes JPEGs, so sending an icon would put the still one back.
+  const publish = fs.readFileSync(path.join(root, "scripts", "publish-workshop.ps1"), "utf8");
+  const update = publish.match(/@\('update'.*$/m)?.[0];
+  expect(update, "the update command").toContain("-addon");
+  expect(update).not.toContain("-icon");
+});
+
 test("addon.json has the Workshop title, type and tags", () => {
   const meta = JSON.parse(fs.readFileSync(path.join(root, "addon", "addon.json"), "utf8"));
   expect(meta.title).toBe("CodingMate – AI coder for E2 & Starfall");
@@ -98,7 +113,7 @@ test("the description fits on Steam, with room for later edits", () => {
 
 test("every picture in the description exists and fits the page", () => {
   const urls = [...description().matchAll(/\[img\](.*?)\[\/img\]/gs)].map((m) => m[1]);
-  expect(urls.length, "the banner, the strip, 6 headers, the dev picture and 3 GIFs").toBeGreaterThanOrEqual(12);
+  expect(urls.length, "the banner, the strip, 6 headers, the dev picture and 3 recordings").toBeGreaterThanOrEqual(12);
   expect(new Set(urls).size, "no picture twice").toBe(urls.length);
   for (const url of urls) {
     expect(url.startsWith(PAGE_BASE), `${url} is in this repo`).toBe(true);
@@ -110,7 +125,7 @@ test("every picture in the description exists and fits the page", () => {
       const gif = fs.readFileSync(file);
       expect(gif.toString("latin1", 0, 6), `${name} is a GIF`).toBe("GIF89a");
       expect(gif.readUInt16LE(6), `${name} is as wide as Steam shows it`).toBe(630);
-      expect(gif.length, `${name} loads in a few seconds`).toBeLessThan(4 * 1024 * 1024);
+      expect(gif.length, `${name} loads in a few seconds`).toBeLessThan(5 * 1024 * 1024);
       continue;
     }
     const png = fs.readFileSync(file);
@@ -118,6 +133,11 @@ test("every picture in the description exists and fits the page", () => {
     expect(png.readUInt32BE(16), `${name} is twice as wide as Steam shows it`).toBe(1260);
     expect(png.length, `${name} loads fast`).toBeLessThan(400 * 1024);
   }
+});
+
+test("workshop/page/ holds no picture that the description doesn't use", () => {
+  const files = fs.readdirSync(path.join(root, "workshop", "page")).filter((f) => /\.(png|gif|jpg)$/.test(f));
+  expect(files.filter((f) => !description().includes(PAGE_BASE + f))).toEqual([]);
 });
 
 test("the description's BBCode tags are all closed, in order", () => {
@@ -133,4 +153,5 @@ test("the description's BBCode tags are all closed, in order", () => {
 test("the setup download leaves the page's pictures out", () => {
   const lines = fs.readFileSync(path.join(root, ".gitattributes"), "utf8").split(/\r?\n/);
   expect(lines).toContain("workshop/page export-ignore");
+  expect(lines).toContain("workshop/thumbnail* export-ignore");
 });

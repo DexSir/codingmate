@@ -1,33 +1,31 @@
 <!DOCTYPE html>
-<!-- Section header: FOR DEVS. Built into a PNG by scripts/build-page-images.ps1. -->
+<!-- Section header: FOR DEVS. The robot wears glasses and holds a wrench, next to the code mark.
+     Built into a GIF by scripts/build-page-images.py: ?t=0..1 draws that moment of its loop. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="size" content="1260x140">
+<meta name="loop" content="3000ms 30">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
-<link rel="stylesheet" href="kit.css">
-<script src="kit.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Carter+One&family=Nunito:wght@800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="theme/theme.css">
+<script src="theme/theme.js"></script>
 </head>
-<body data-fonts="Bangers">
-<div class="pic strip" style="--bg: var(--purple); --dot: rgba(255,255,255,.3)">
-  <div class="dots"></div>
-  <svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg>
-  <div class="pop label">FOR DEVS</div>
-  <div class="frame"></div>
-</div>
+<body>
+<div class="pic sky" style="width:1260px;height:140px"><svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg></div>
 <script>
-var I = K.INK;
-// The robot wears glasses and holds a wrench, next to the code mark.
 var wrench = 'M-9,50 V-18 a26,26 0 0 1 -8,-44 v22 h34 v-22 a26,26 0 0 1 -8,44 V50 a9,9 0 0 1 -18,0Z';
-K.draw(
-  K.burst(1100, 96, 12, 104, 74, '#2cbde0') +
-  K.codeMark(830, 26, -6) +
-  K.robot({ x: 1036, y: 26, s: 0.4, glasses: true }) +
-  `<path d="${wrench}" transform="translate(1206,84) rotate(24)" fill="${I}"/>` +
-  `<path d="${wrench}" transform="translate(1200,78) rotate(24)" fill="#cfd6dc" stroke="${I}" stroke-width="7" stroke-linejoin="round"/>` +
-  K.mitt(1188, 108, 17)
-);
+// Still for most of the loop; the wrench turns back and forth twice.
+T.start(0, function (t) {
+  var x = 1080, w = T.win(t, 0.2, 0.65), a = 24 + Math.sin(w * 4 * Math.PI) * 26 * Math.sin(w * Math.PI), s = T.defs;
+  s += T.headerLight(x);
+  s += T.die(T.chip(900, 66, -6, 132, 80, '#fff', T.codeMark), true);
+  s += T.die(T.robot({ x: x - 67, y: 6, s: 0.42, glasses: true }) +
+    `<g transform="translate(${x + 104},70) rotate(${a.toFixed(1)} 0 30) scale(.86)"><path d="${wrench}" fill="#cfd6dc" stroke="${T.C.navy}" stroke-width="7" stroke-linejoin="round"/></g>` +
+    T.mitt(x + 94, 104, 15), true);
+  s += T.headerWords('FOR DEVS');
+  T.draw(s);
+});
 </script>
 </body>
 </html>

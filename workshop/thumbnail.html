@@ -1,49 +1,49 @@
 <!DOCTYPE html>
-<!-- The Steam Workshop thumbnail, 512×512, in the Comic look of the Workshop page
-     (page/kit.css, page/kit.js). scripts/build-thumbnail.ps1 renders it with Edge and saves
-     workshop/thumbnail.jpg. shots/*.jpg are real editor screenshots, cropped at the
-     editor's tab bar. It is mostly seen at about 200 px, so everything is big. -->
+<!-- The Steam Workshop thumbnail, 512x512, in the page's theme (page/theme/). It is an overlay:
+     the page is transparent and has a see-through hole at 44,168, 424x204, and the real typing
+     from a recording plays behind it. ?state=a|b sets the robot's typing hands.
+     The typed line is at the bottom of the hole, and nothing covers the hole's lower half.
+     It is mostly seen at about 200 px and as small as 64 px, so everything is big. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="size" content="512x512">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&display=block" rel="stylesheet">
-<link rel="stylesheet" href="page/kit.css">
-<script src="page/kit.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Carter+One&family=Nunito:wght@800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="page/theme/theme.css">
+<script src="page/theme/theme.js"></script>
 <style>
-  .thumb { width: 512px; height: 512px; background: repeating-conic-gradient(from 4deg at 150px 400px, #2cbde0 0 9deg, #169fc6 9deg 18deg); }
-  .title { --sw: 11px; --sh: 6px; left: 20px; top: 26px; font-size: 94px; letter-spacing: 2px; color: var(--yellow); transform: rotate(-3deg); transform-origin: left center; }
-  .title b { font-weight: 400; font-size: 1.32em; }
-  .sub { position: absolute; left: 22px; top: 154px; transform: rotate(-3deg); transform-origin: left center; background: #fff; border: 5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink);
-    font: 400 37px/1 "Bangers", Impact, sans-serif; letter-spacing: 1.5px; color: var(--ink); padding: 6px 14px 3px; white-space: nowrap; }
-  .shot { position: absolute; overflow: hidden; border: 6px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); background: #1e1e1e; }
-  .shot img { position: absolute; left: 0; top: 0; }
-  .badge { position: absolute; font: 400 30px/1 "Bangers", Impact, sans-serif; letter-spacing: 1.5px; padding: 5px 12px 2px; color: #fff; border: 5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+  html, body { background: transparent; }
+  .page { width: 512px; height: 512px; }
+  /* The sky: everything but the hole. */
+  .paper { position: absolute; inset: 0;
+    clip-path: polygon(evenodd, 0 0, 512px 0, 512px 512px, 0 512px, 0 0, 44px 168px, 468px 168px, 468px 372px, 44px 372px, 44px 168px); }
 </style>
 </head>
-<body data-fonts="Bangers">
-<div class="pic thumb">
-  <div class="dots"></div>
-
-  <div class="shot" style="left:196px; top:226px; width:300px; height:124px; transform:rotate(3deg)">
-    <img src="shots/e2.jpg" width="520" alt="">
-  </div>
-  <div class="badge" style="left:418px; top:204px; transform:rotate(3deg); background:var(--red)">E2</div>
-
-  <div class="shot" style="left:236px; top:372px; width:262px; height:104px; transform:rotate(-2.5deg)">
-    <img src="shots/sf.jpg" width="470" alt="">
-  </div>
-  <div class="badge" style="left:356px; top:452px; transform:rotate(-2.5deg); background:var(--blue)">Starfall</div>
-
+<body>
+<div class="pic page">
+  <div class="paper sky"></div>
   <svg class="scene" width="512" height="512" viewBox="0 0 512 512"></svg>
-  <div class="pop title"><b>C</b>oding<b>M</b>ate</div>
-  <div class="sub">AI writes your chips, live</div>
-  <div class="frame"></div>
 </div>
 <script>
-// The awake robot, the same drawing as in the game's editor corner, in a red burst.
-K.draw(K.burst(132, 400, 13, 150, 110, '#ee3a2c', 7) + K.robot({ x: 22, y: 262, s: 0.69, mouth: 'smile' }));
+var C = T.C, HX = 44, HY = 168, HW = 424, HH = 204, a = new URLSearchParams(location.search).get('state') !== 'b';
+// A ring round the hole, grown by g, as one path with the hole cut out.
+function ring(g, dx, dy, r) {
+  return `M${HX - g + dx + r},${HY - g + dy} h${HW + 2 * g - 2 * r} q${r},0 ${r},${r} v${HH + 2 * g - 2 * r} q0,${r} ${-r},${r} h${-(HW + 2 * g - 2 * r)} q${-r},0 ${-r},${-r} v${-(HH + 2 * g - 2 * r)} q0,${-r} ${r},${-r}Z` +
+    `M${HX},${HY} v${HH} h${HW} v${-HH}Z`;
+}
+T.start(0, function () {
+  var w = T.width('CodingMate', 'fat', 76), s = T.defs;
+  // the editor window's edge: teal shadow, white die-cut edge, navy outline
+  s += `<path d="${ring(15, 6, 9, 14)}" fill="${C.teal}" fill-opacity=".8" fill-rule="evenodd"/>` +
+    `<path d="${ring(15, 0, 0, 14)}" fill="#fff" fill-rule="evenodd"/><path d="${ring(7, 0, 0, 7)}" fill="${C.navy}" fill-rule="evenodd"/>`;
+  s += T.die(T.chip(104, 96, -10, 96, 64, C.green, T.chipText('E2', 40, '#fff')), true) + T.die(T.chip(214, 66, 8, 88, 62, C.yellow, T.chipText('SF', 40, C.navy)), true);
+  // the robot sits on the window's top edge and types
+  s += T.die(T.robot({ x: 290, y: 8, s: 0.55, eyes: 'open', dx: -8, dy: 10, mouth: 'smile' }));
+  s += T.die(T.mitt(306, a ? 166 : 156, 19) + T.mitt(450, a ? 154 : 164, 19), true);
+  s += T.die(T.letters('CodingMate', 256 - w / 2, 466, { size: 76 }), false, 'rotate(-3 256 440)');
+  T.draw(s);
+});
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/banner.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/banner.gif[/img]
 
 [h1]Say what you want. Watch your AI write the chip.[/h1]
 
@@ -10,9 +10,9 @@ You know how it goes. Maybe you can't code, but you do know how to ask an AI. So
 
 [img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/engine.gif[/img]
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/strip.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/strip.gif[/img]
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-start.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-start.gif[/img]
 
 [b]One click and one paste:[/b]
 [olist]
@@ -28,7 +28,7 @@ You know how it goes. Maybe you can't code, but you do know how to ask an AI. So
 [/list]
 It works in singleplayer, in a game you host, and on servers that have CodingMate installed.
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-can.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-can.gif[/img]
 
 [b]Your AI can:[/b]
 [list]
@@ -40,7 +40,7 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [*]Look up the functions your game really has, so it doesn't guess names
 [/list]
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-hologram.gif[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-firework.gif[/img]
 
 [b]Your AI can't:[/b]
 [list]
@@ -51,7 +51,7 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [*]Write perfect code every time. Test your chips, and tell it what's wrong.
 [/list]
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-safe.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-safe.gif[/img]
 
 [b]Safety for players[/b]
 [list]
@@ -67,7 +67,7 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [*]Don't want it? Don't install it. Then it stays off on your server, even for players who subscribed.
 [/list]
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-devs.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-devs.gif[/img]
 
 [b]How it works, the technical version[/b]
 
@@ -80,12 +80,12 @@ It works in singleplayer, in a game you host, and on servers that have CodingMat
 [*][b]API search:[/b] the AI can search the E2 and Starfall functions, events and hooks installed in your game, server extensions included, with exact signatures.
 [/list]
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-qa.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-qa.gif[/img]
 
 [b]Do I need to know how to code?[/b]
 No. But you can also write code yourself and only ask for help.
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-xylophone.gif[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/type-snake.gif[/img]
 
 [b]Does it cost anything?[/b]
 CodingMate is free. Your AI app may need its own account or subscription.
@@ -114,7 +114,7 @@ Upload to that chip once with the Starfall tool. After that, the AI can update i
 [b]How do I update CodingMate?[/b]
 Steam updates the addon. For the helper, paste the robot's prompt into your AI app again.
 
-[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-settings.png[/img]
+[img]https://raw.githubusercontent.com/DexSir/codingmate/main/workshop/page/header-settings.gif[/img]
 
 [b]Console settings:[/b]
 [list]

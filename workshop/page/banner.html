@@ -1,35 +1,48 @@
 <!DOCTYPE html>
-<!-- The Workshop page's top banner. Built into a PNG by scripts/build-page-images.ps1. -->
+<!-- The Workshop page's top banner: the robot holds up a piece of the editor while the code is typed.
+     Built into a GIF by scripts/build-page-images.py: ?t=0..1 draws that moment of its loop. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="size" content="1260x420">
+<meta name="loop" content="4000ms 40">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
-<link rel="stylesheet" href="kit.css">
-<script src="kit.js"></script>
-<style>
-  .banner { height: 420px; background: repeating-conic-gradient(from 4deg at 1075px 300px, #2cbde0 0 7.5deg, #169fc6 7.5deg 15deg); }
-  .title { --sw: 16px; --sh: 9px; left: 58px; top: 42px; font-size: 156px; letter-spacing: 4px; color: var(--yellow); transform: rotate(-3deg); transform-origin: left center; }
-  /* A bigger C and M, so the name reads as CodingMate (Bangers has capitals only). */
-  .title b { font-weight: 400; font-size: 1.34em; }
-  .tag { left: 64px; top: 280px; transform: rotate(-3deg); transform-origin: left center; }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Carter+One&family=Nunito:wght@800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="theme/theme.css">
+<script src="theme/theme.js"></script>
 </head>
-<body data-fonts="Bangers,Comic Neue">
-<div class="pic banner">
-  <div class="dots"></div>
-  <svg class="scene" width="1260" height="420" viewBox="0 0 1260 420"></svg>
-  <div class="pop title"><b>C</b>oding<b>M</b>ate</div>
-  <div class="tag">Your AI writes your E2 &amp; Starfall chips, live</div>
-  <div class="frame"></div>
-</div>
+<body>
+<div class="pic sky" style="width:1260px;height:420px"><svg class="scene" width="1260" height="420" viewBox="0 0 1260 420"></svg></div>
 <script>
-K.draw(
-  K.burst(1075, 290, 14, 205, 150, '#ee3a2c') +
-  K.codeMark(1082, 24, 7, [46, 150]) +
-  K.robot({ x: 935, y: 120, s: 0.906 })
-);
+var C = T.C;
+// Real E2, in the editor's colours.
+var LINES = [
+  [['@name ', '#ffb45e'], ['Hologram', '#fff']],
+  [['holoCreate', '#8fc8ff'], ['(', '#fff'], ['1', '#ff8f9c'], [')', '#fff']],
+  [['holoColor', '#8fc8ff'], ['(', '#fff'], ['1', '#ff8f9c'], [', ', '#fff'], ['Col', '#8be28b'], [')', '#fff']]
+];
+var ALL = T.cardLength(LINES);
+
+// The loop: 0 - 0.66 the code is typed, then the robot winks at you, then the card is empty
+// again. The sky, the title and the tagline never move.
+T.start(0.8, function (t) {
+  var typing = t < 0.66, done = t >= 0.66 && t < 0.94;
+  var n = typing ? Math.floor(ALL * T.win(t, 0.03, 0.64)) : done ? ALL : 0;
+  var cursor = typing || T.flip(t, 10);
+  var tap = typing && t > 0.03 && T.flip(t, 40);
+  var eyes = (t >= 0.3 && t < 0.34) ? 'shut' : (t >= 0.72 && t < 0.9) ? 'wink' : 'open';
+  var look = eyes === 'open' && t < 0.7;
+  var bob = Math.sin(2 * Math.PI * t), s = T.defs;
+  s += T.light(1030, 210, 250, 190, 0.45);
+  s += T.die(T.robot({ x: 920, y: 12, s: 0.76, eyes: eyes, mouth: 'smile', led: T.led(t, 4), dx: look ? -8 : 0, dy: look ? 10 : 0 }));
+  s += `<g transform="translate(826,250) rotate(-3)">` + T.die(T.card(398, 148, LINES, 28, n, cursor)) +
+    T.die(T.mitt(98, tap ? 2 : -2, 20) + T.mitt(304, tap ? -8 : -4, 20), true) + '</g>';
+  s += T.die(T.chip(872, 92 + Math.round(bob * 5), -10, 92, 62, C.green, T.chipText('E2', 38, '#fff')), true);
+  s += T.die(T.chip(1196, 150 - Math.round(bob * 5), 9, 84, 60, C.yellow, T.chipText('SF', 38, C.navy)), true);
+  s += `<g transform="rotate(-4 60 210)">` + T.die(T.letters('CodingMate', 60, 196, { size: 124 })) +
+    T.die(T.tag('Your AI writes your E2 & Starfall chips, live', 64, 240).markup, true) + '</g>';
+  T.draw(s);
+});
 </script>
 </body>
 </html>

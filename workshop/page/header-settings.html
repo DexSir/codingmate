@@ -1,39 +1,36 @@
 <!DOCTYPE html>
-<!-- Section header: SETTINGS &amp; SOURCE. Built into a PNG by scripts/build-page-images.ps1. -->
+<!-- Section header: SETTINGS & SOURCE. The robot turns two cogs.
+     Built into a GIF by scripts/build-page-images.py: ?t=0..1 draws that moment of its loop. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="size" content="1260x140">
+<meta name="loop" content="3000ms 30">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=block" rel="stylesheet">
-<link rel="stylesheet" href="kit.css">
-<script src="kit.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Carter+One&family=Nunito:wght@800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="theme/theme.css">
+<script src="theme/theme.js"></script>
 </head>
-<body data-fonts="Bangers">
-<div class="pic strip" style="--bg: #12a89a; --dot: rgba(255,255,255,.35)">
-  <div class="dots"></div>
-  <svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg>
-  <div class="pop label">SETTINGS &amp; SOURCE</div>
-  <div class="frame"></div>
-</div>
+<body>
+<div class="pic sky" style="width:1260px;height:140px"><svg class="scene" width="1260" height="140" viewBox="0 0 1260 140"></svg></div>
 <script>
-var I = K.INK;
-// The robot turns a cog.
 function cog(cx, cy, r, teeth, fill, rot) {
   var d = '', n = teeth * 4;
   for (var i = 0; i < n; i++) {
-    var rr = (i % 4 < 2) ? r : r * 0.76, a = Math.PI * 2 * (i - 0.5) / n + (rot || 0);
+    var rr = (i % 4 < 2) ? r : r * 0.76, a = Math.PI * 2 * (i - 0.5) / n + rot;
     d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1);
   }
-  return `<path d="${d}Z" transform="translate(5,5)" fill="${I}"/><path d="${d}Z" fill="${fill}" stroke="${I}" stroke-width="7" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="${I}"/>`;
+  return `<path d="${d}Z" fill="${fill}" stroke="${T.C.navy}" stroke-width="6" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="${T.C.navy}"/>`;
 }
-K.draw(
-  cog(1206, 82, 46, 8, '#ffe135', 0.2) +
-  cog(986, 96, 34, 7, '#fff', 0) +
-  K.burst(1094, 100, 12, 92, 66, '#ee3a2c', 7) +
-  K.robot({ x: 1030, y: 26, s: 0.4, eyes: 'open', dx: 8, mouth: 'smile' }) +
-  K.mitt(1170, 104, 17)
-);
+// Still for most of the loop; both cogs turn on by one tooth, which lands on the same picture.
+T.start(0, function (t) {
+  var x = 1092, e = T.ease(T.win(t, 0.2, 0.6)), s = T.defs;
+  s += T.headerLight(x);
+  s += T.die(cog(x + 112, 78, 44, 8, T.C.yellow, 0.2 + e * Math.PI / 4) + cog(x - 106, 92, 33, 7, '#fff', -e * Math.PI * 2 / 7), true);
+  s += T.die(T.robot({ x: x - 67, y: 6, s: 0.42, eyes: 'open', dx: 8, mouth: 'smile' }) + T.mitt(x + 78, e > 0 && e < 1 ? 96 : 104, 15), true);
+  s += T.headerWords('SETTINGS & SOURCE');
+  T.draw(s);
+});
 </script>
 </body>
 </html>

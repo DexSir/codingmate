@@ -1,61 +1,54 @@
 <!DOCTYPE html>
-<!-- The comic frame around the Workshop page's GIFs, with a see-through hole for the recording.
-     scripts/build-page-gif.py renders it once per robot pose and lays it over the video:
-       ?caption=IT TYPES &num=1 (optional) &bg=#ffe135 &state=a|b|done|look|run|none &end=DONE!
+<!-- The frame around the Workshop page's video GIFs, with a see-through hole for the recording
+     (36,92, 1188x640; the page itself is transparent). scripts/build-page-gif.py renders it
+     once per robot pose and lays it over the video:
+       ?caption=IT TYPES &num=1 (optional) &state=a|b|done|look|run|none &end=DONE!
      Drawn at twice the GIF's size, like the other pictures. -->
 <html>
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&display=block" rel="stylesheet">
-<link rel="stylesheet" href="../kit.css">
-<script src="../kit.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Carter+One&family=Nunito:wght@800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="../theme/theme.css">
+<script src="../theme/theme.js"></script>
 <style>
   html, body { background: transparent; }
-  .page { height: 760px; }
-  /* The coloured border: everything but the hole (36,92, 1188x640). */
-  .paper { position: absolute; inset: 0; background: var(--bg);
+  .page { width: 1260px; height: 760px; }
+  /* The sky border: everything but the hole. */
+  .paper { position: absolute; inset: 0;
     clip-path: polygon(evenodd, 0 0, 1260px 0, 1260px 760px, 0 760px, 0 0, 36px 92px, 1224px 92px, 1224px 732px, 36px 732px, 36px 92px); }
-  .paper .dots { --dot: rgba(255,255,255,.45); --dot-dir: 260deg; --dot-end: 75%; }
 </style>
 </head>
-<body data-fonts="Bangers">
+<body>
 <div class="pic page">
-  <div class="paper"><div class="dots"></div></div>
+  <div class="paper sky"></div>
   <svg class="scene" width="1260" height="760" viewBox="0 0 1260 760"></svg>
-  <div class="frame"></div>
 </div>
 <script>
-var q = new URLSearchParams(location.search), I = K.INK, state = q.get('state'), num = q.get('num'), x = num ? 112 : 40;
-document.querySelector('.page').style.setProperty('--bg', q.get('bg'));
+var q = new URLSearchParams(location.search), C = T.C, state = q.get('state') || 'none', num = q.get('num'), end = q.get('end') || '';
 
-// Typing: the robot on a burst (its ink outline would vanish on the dark editor), hands beside it.
+// Typing: the robot in the corner (its white edge keeps it clear of the dark editor), hands
+// beside it, one down and one up.
 function typing(a) {
-  return K.burst(1140, 652, 13, 128, 96, '#ee3a2c') +
-    K.robot({ x: 1044, y: 546, s: 0.6, eyes: 'open', dx: -10, dy: 6 }) +
-    K.mitt(1000, a ? 704 : 676, 24) + K.mitt(1060, a ? 680 : 706, 24) +
-    K.pop(a ? 'TAP' : 'TAP!', 1136, a ? 506 : 518, { size: 58, fill: '#fff', sw: 12, sh: 5, rot: a ? -8 : 7, anchor: 'middle', ls: 3 });
+  return T.die(T.robot({ x: 1040, y: 536, s: 0.62, eyes: 'open', dx: -10, dy: 6 })) +
+    T.die(T.mitt(1004, a ? 706 : 680, 24) + T.mitt(1064, a ? 682 : 708, 24), true) +
+    T.die(T.letters(a ? 'TAP' : 'TAP!', 1128, a ? 506 : 516, { size: 56, anchor: 'middle', depth: 4 }), true, `rotate(${a ? -8 : 7} 1128 500)`);
 }
+function shout(x, anchor) { return T.die(T.letters(end, x, 498, { size: 66, anchor: anchor, depth: 5, fill: C.yellow, edgeCol: C.navy, blockCol: C.navy }), true, `rotate(-5 ${x} 498)`); }
 var poses = {
-  a: typing(true),
-  b: typing(false),
-  done: K.burst(1112, 640, 14, 150, 112, '#ee3a2c') + K.robot({ x: 1004, y: 512, s: 0.68, eyes: 'happy', mouth: 'smile' }) +
-    K.pop(q.get('end'), 1196, 500, { size: 76, fill: '#ffe135', sw: 14, sh: 6, rot: -5, anchor: 'end', ls: 3 }),
-  look: K.burst(150, 640, 14, 150, 112, '#ffe135') + K.robot({ x: 42, y: 512, s: 0.68, eyes: 'wide', dx: 8, dy: -6, mouth: 'o' }),
-  run: K.burst(150, 640, 14, 150, 112, '#ffe135') + K.robot({ x: 42, y: 512, s: 0.68, eyes: 'happy', mouth: 'smile' }) +
-    K.pop(q.get('end'), 64, 500, { size: 76, fill: '#ffe135', sw: 14, sh: 6, rot: -5, ls: 3 }),
-  none: '',
+  a: function () { return typing(true); },
+  b: function () { return typing(false); },
+  done: function () { return T.die(T.robot({ x: 1012, y: 516, s: 0.66, eyes: 'happy', mouth: 'smile' })) + shout(1200, 'end'); },
+  look: function () { return T.die(T.robot({ x: 46, y: 516, s: 0.66, eyes: 'wide', dx: 8, dy: -6, mouth: 'o' })); },
+  run: function () { return T.die(T.robot({ x: 46, y: 516, s: 0.66, eyes: 'happy', mouth: 'smile' })) + shout(60, 'start'); },
+  none: function () { return ''; }
 };
-// The caption box in the corner, like the comic strip's panels. Its width follows the text, so
-// it is measured once the font is there.
-document.fonts.load('54px Bangers').then(function () {
-  var text = `<text id="cap" x="${x}" y="68" font-size="54" letter-spacing="3" fill="${I}">${q.get('caption')}</text>`;
-  K.draw(text);
-  var w = x + document.getElementById('cap').getComputedTextLength() + 40;
-  K.draw(`<rect x="36" y="92" width="1188" height="640" fill="none" stroke="${I}" stroke-width="8"/>` +
-    `<path d="M4,4 H${w} V92 H4Z" fill="#fff" stroke="${I}" stroke-width="8"/>` +
-    (num ? `<circle cx="62" cy="48" r="32" fill="#ee3a2c" stroke="${I}" stroke-width="6"/>` + K.pop(num, 62, 66, { size: 50, sw: 0, sh: 0, anchor: 'middle', ls: 0 }) : '') +
-    text + poses[state]);
+T.start(0, function () {
+  var cap = T.tag(q.get('caption') || '', 16, 14, { size: 44, fill: '#fff', col: C.navy, h: 62, pad: 20, lead: num ? 52 : 0 });
+  T.draw(T.defs +
+    `<rect x="36" y="92" width="1188" height="640" fill="none" stroke="${C.navy}" stroke-width="8"/>` +
+    T.die(cap.markup + (num ? T.badge(50, 45, 24, num) : ''), true) +
+    (poses[state] || poses.none)());
 });
 </script>
 </body>
