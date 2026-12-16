@@ -225,6 +225,32 @@ return {
 		T.eq(err2, "Already typing.")
 	end,
 
+	["the skip button stays in the window's corner when the window is resized"] = function(T)
+		useFakeClock(100)
+		local frame = vgui.Create("DPanel")
+		frame:SetSize(800, 500)
+		local c = fakeCtrl("")
+		function c:GetFrame() return frame end
+		Typer.Start(c, writeOps(string.rep("a\n", 50)), 4000, function() end)
+		local button = frame:GetChildren()[1]
+		local function fromCorner()
+			local x, y = button:GetPos()
+			return { frame:GetWide() - x, frame:GetTall() - y }
+		end
+		local before = fromCorner()
+		frame:SetSize(1200, 900)
+		Typer.Step()
+		local bigger = fromCorner()
+		frame:SetSize(400, 300)
+		Typer.Step()
+		local smaller = fromCorner()
+		Typer.Skip()
+		restoreClock()
+		frame:Remove()
+		T.eq(bigger, before, "after making the window bigger")
+		T.eq(smaller, before, "after making the window smaller")
+	end,
+
 	["a skip button that can't be made doesn't stop the typing"] = function(T)
 		useFakeClock(100)
 		local c = fakeCtrl("")

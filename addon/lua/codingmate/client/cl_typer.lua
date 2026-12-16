@@ -155,8 +155,16 @@ function Typer.Skip()
 	if run then completeNow() end
 end
 
+-- The skip button sits in the window's bottom-right corner. Placed again on every step, so it
+-- follows when the player resizes the window while the code is being typed.
+local function placeSkipButton(b)
+	local frame = b:GetParent()
+	b:SetPos(frame:GetWide() - 140, frame:GetTall() - 32)
+end
+
 local function step()
 	local r = run
+	if IsValid(r.button) then placeSkipButton(r.button) end
 	if not r.ctrl:IsValid() then return finish(nil, "The tab was closed while typing.") end
 	if not r.ctrl:IsUsable() then
 		r.notes[#r.notes + 1] = INSTANT_NOTE
@@ -182,7 +190,7 @@ local function addSkipButton(ctrl)
 	local b = vgui.Create("DButton", frame)
 	b:SetText("Skip typing ▶▶")
 	b:SetSize(130, 24)
-	b:SetPos(frame:GetWide() - 140, frame:GetTall() - 32)
+	placeSkipButton(b)
 	b.DoClick = function() Typer.Skip() end
 	b:MoveToFront()
 	return b
